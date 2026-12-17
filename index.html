@@ -8,7 +8,7 @@
 :root{--bg:#0b0a0c;--card:#17141a;--tx:#e8e0d4;--mut:#8f8578;--ac:#b3262e;--bd:#2c262e;--ok:#6fcf97}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Serif KR","Nanum Myeongjo",serif;line-height:1.65}
-main{max-width:560px;margin:0 auto;padding:18px 14px 50px}
+main{max-width:560px;margin:0 auto;padding:56px 14px 50px}
 h1{font-size:24px;margin:6px 0;letter-spacing:2px;color:#d9c9b4}h2{font-size:17px;margin:0 0 6px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
@@ -34,17 +34,25 @@ input{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);bac
 .hint{margin-top:8px;padding:10px;border:1px dashed #6b5a2e;border-radius:8px;color:#e6d28c;font-size:14px}
 .shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .hide{display:none}canvas{width:100%;border-radius:10px;border:1px solid var(--bd)}
-#mus{position:fixed;right:12px;top:12px;z-index:5;padding:8px 12px}
+#audio{position:fixed;right:10px;top:10px;z-index:5;display:flex;gap:8px;align-items:center;background:#0b0a0ce6;border:1px solid var(--bd);border-radius:10px;padding:4px 6px}
+#mus{padding:6px 10px;font-size:13px}#vol{width:80px;padding:0;accent-color:var(--ac)}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:9;opacity:0;box-shadow:inset 0 0 140px 40px #6fcf97;background:radial-gradient(circle,#6fcf9722,#6fcf9755)}
+#flash.go{animation:fg 1.4s ease-out}@keyframes fg{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.enter{animation:en .9s ease-out}@keyframes en{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<button id="mus" class="alt">🎵 음악 끔</button>
+<div id="flash"></div>
+<div id="audio"><button id="mus" class="alt">🎵 음악 끔</button><input id="vol" type="range" min="0" max="100" value="50" aria-label="음량"></div>
 <main>
-<h1>🕯️ 해월 요양원</h1>
-<p class="sub">두 명이 각자 다른 기록을 보며 사건의 진실을 추리하는 약 15분짜리 방탈출</p>
+<h1 id="ttl"></h1>
+<p class="sub" id="tsub"></p>
 
 <div id="lobby" class="card">
-  <p class="story">1987년 3월 7일 밤, 해월 요양원에 불이 났고 소녀 ‘하은’이 사라졌다. 30년 뒤, 당신들은 폐쇄된 그곳에 들어선다.</p>
+  <p class="story" id="lstory"></p>
+
+  <p class="sub" style="margin:0 0 6px">조사원 이름</p>
+  <input id="nameIn" maxlength="10" placeholder="이름을 입력하세요" style="width:100%;margin-bottom:14px" autocomplete="nickname">
   <button id="create">방 만들기</button>
   <p class="sub" style="margin:14px 0 6px">초대 코드가 있나요?</p>
   <div class="row"><input id="codeIn" maxlength="5" placeholder="코드 5자리" autocapitalize="characters"><button id="join" class="alt">참가</button></div>
@@ -60,9 +68,16 @@ input{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);bac
 
 <div id="intro" class="card hide">
   <h2>프롤로그</h2>
-  <p class="story">1987년 3월 7일, 해월 요양원에 화재가 났다. 열두 살 소녀 ‘하은’은 시신조차 찾지 못했다. 오늘 두 조사원이 건물에 들어서자 등 뒤에서 문이 잠긴다.</p>
-  <p class="story">한 명은 <b>기록</b>을, 한 명은 <b>현장</b>을 본다. 서로 본 것을 말로 맞춰야만 앞으로 나아갈 수 있다. 마지막 방에서는 범인을 지목해야 한다.</p>
+  <p class="sub" id="pair"></p>
+  <div id="introImg"></div><div id="introTxt"></div>
   <button id="start">조사 시작</button>
+</div>
+
+<div id="pick" class="card hide">
+  <h2>함께 테마를 골라요</h2>
+  <p class="sub">채팅으로 인사하고 의논한 뒤, <b>두 사람이 같은 테마</b>를 고르면 바로 시작돼요.</p>
+  <div id="pickBtns"></div>
+  <p class="sub" id="pickState"></p>
 </div>
 
 <div id="game" class="hide">
@@ -78,16 +93,22 @@ input{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);bac
     <div class="row" style="margin-top:6px"><button id="hintBtn" class="alt"></button></div>
     <div id="hintBox" class="hint hide"></div>
   </div>
+</div>
+
+<div id="chatCard" class="hide">
   <div class="card">
     <h2>대화</h2>
     <div id="log"></div>
-    <div class="row"><input id="chatIn" placeholder="내가 본 것을 말해 보세요"><button id="send" class="alt">보내기</button></div>
+    <div class="row"><input id="chatIn" placeholder="인사를 나누거나, 본 것을 말해 보세요"><button id="send" class="alt">보내기</button></div>
   </div>
 </div>
 
 <div id="win" class="card hide">
   <h2>🕯️ 사건 종결</h2>
+  <div id="winImg"></div>
   <p class="story" id="epi"></p>
+  <h2 style="margin-top:14px">사건의 진상</h2>
+  <p class="story" id="why"></p>
   <canvas id="cv" width="900" height="1200"></canvas>
   <div class="row" style="margin-top:10px"><button id="save">결과 이미지 저장</button></div>
 </div>
@@ -103,69 +124,176 @@ const $=id=>document.getElementById(id);
 
 const SV=x=>'<svg viewBox="0 0 320 130" class="scene"><rect width="320" height="130" fill="#0d0b0e"/>'+x+'</svg>';
 const E=['<ellipse cx="','" cy="','" rx="','" ry="','" fill="'];
-const ROOMS=[
-{n:'1. 접수실',ans:['0307'],
- sto:'문이 등 뒤에서 잠겼다. 접수대 위에 곰팡이 핀 장부가 펼쳐져 있다.',
- svg:SV('<rect x="30" y="82" width="260" height="40" fill="#2a1d16"/><rect x="125" y="66" width="70" height="20" fill="#d8cbb0"/><circle cx="60" cy="60" r="38" fill="#e8c46a" opacity=".12" class="fl"/><rect x="56" y="62" width="8" height="20" fill="#555"/><circle cx="260" cy="34" r="16" fill="none" stroke="#6b6258" stroke-width="3"/><path d="M260 34V24M260 34l7 4" stroke="#6b6258" stroke-width="2"/>'),
- a:'📖 <b>장부 마지막 장</b><br>3월 5일 입실 · 퇴실 ✔<br>3월 6일 입실 · 퇴실 ✔<br>3월 7일 <b>23:40 입실</b> · 퇴실 <b>기록 없음</b><br>3월 8일 (찢겨 나감)',
- b:'📝 <b>서랍 자물쇠 쪽지</b><br>“번호는 <b>퇴실 기록이 없는 날</b>의 월·일을 두 자리씩 이어 쓴 4자리 숫자.”',
- h:'퇴실 ✔가 없는 날짜는 3월 7일이에요. 월 두 자리 + 일 두 자리로 적어 보세요.'},
-{n:'2. 진료실',ans:['961'],
- sto:'서랍 속 열쇠로 진료실이 열렸다. 거울 속에서 무언가 움직인 것 같다.',
- svg:SV('<ellipse cx="90" cy="62" rx="38" ry="50" fill="#1a2024" stroke="#6b6258" stroke-width="4"/><ellipse cx="90" cy="62" rx="14" ry="22" fill="#e8e0d4" opacity="0" class="gh"/><rect x="200" y="20" width="90" height="100" fill="#241a1a"/><rect x="208" y="30" width="12" height="22" fill="#8a3a3a"/><rect x="232" y="30" width="12" height="22" fill="#3a6a8a"/><rect x="256" y="30" width="12" height="22" fill="#8a7a3a"/>'),
- a:'🪞 거울에 핏빛 글씨 (거울이라 <b>뒤집혀</b> 보여요)<br><span class="mir">별 → 해 → 달 순서로 읽어라</span>',
- b:'💊 약장 라벨<br><b>해 = 6 · 달 = 1 · 별 = 9</b><br>“이 약들은 순서를 지켜 먹어야 한다.”',
- h:'거울 글씨가 읽는 순서를 알려줘요. 별→해→달에 붙은 숫자를 순서대로 이어 보세요.'},
-{n:'3. 3층 복도',ans:['1379'],
- sto:'복도의 불이 꺼졌다. 어딘가에서 아이의 노랫소리가 들린다.',
- svg:SV('<polygon points="0,0 320,0 190,50 130,50" fill="#15121a"/><polygon points="130,50 190,50 320,130 0,130" fill="#1b1613"/><rect x="146" y="38" width="28" height="22" fill="#050405"/>'+[60,100,220,260].map(x=>'<rect x="'+x+'" y="84" width="6" height="16" fill="#cfc3a6"/><ellipse cx="'+(x+3)+'" cy="78" rx="4" ry="7" fill="#ffb347" class="fl"/>').join('')+'<ellipse cx="160" cy="56" rx="5" ry="10" fill="#d9d0c6" class="gh"/>'),
- a:'🧱 벽에 손톱으로 긁은 숫자 네 개<br><b>7 · 3 · 9 · 1</b>',
- b:'📓 환자 일기<br>“그 아이는 언제나 <b>작은 것부터</b> 센다. 끝까지 다 세면 문이 열린다.”',
- h:'네 숫자를 작은 것부터 큰 순서로 나열해요.'},
-{n:'4. 지하 기록보관소',ans:['연못'],
- sto:'타다 남은 사진 한 장. 뒷면에 상징이 그려져 있다. 하은이 마지막으로 있던 곳 같다.',
- svg:SV('<rect x="20" y="20" width="280" height="6" fill="#3a2e24"/><rect x="20" y="56" width="280" height="6" fill="#3a2e24"/><rect x="20" y="92" width="280" height="6" fill="#3a2e24"/><rect x="40" y="30" width="30" height="26" fill="#6b5a46"/><rect x="120" y="66" width="34" height="26" fill="#5a4a3a"/><rect x="220" y="30" width="30" height="26" fill="#6b5a46"/><ellipse cx="160" cy="112" rx="50" ry="10" fill="#1a3a4a" opacity=".7" class="fl"/>'),
- a:'📷 사진 뒷면 상징<br><b>◐ ◑</b><br>“하은이 마지막으로 있던 곳”',
- b:'📜 해독표<br><b>◐=연 · ◑=못 · ◒=우 · ◓=물</b>',
- h:'해독표에서 ◐와 ◑에 해당하는 글자를 순서대로 읽어요.'},
-{n:'5. 원장실',ans:['백만수'],
- sto:'마지막 방. 책상 위에 세 장의 진술서가 놓여 있다. 범인은 거짓말을 했다.',
- svg:SV('<rect x="50" y="88" width="220" height="34" fill="#2a1d16"/><rect x="132" y="14" width="56" height="44" fill="#120f12" stroke="#6b5a46" stroke-width="4"/><circle cx="160" cy="34" r="10" fill="#3a3238"/><circle cx="270" cy="30" r="14" fill="#d9d0b0" opacity=".7" class="fl"/><rect x="90" y="80" width="30" height="10" fill="#d8cbb0"/><rect x="140" y="80" width="30" height="10" fill="#d8cbb0"/><rect x="190" y="80" width="30" height="10" fill="#d8cbb0"/>'),
- a:'📄 <b>진술서</b><br>원장 윤도현: “나는 22시에 퇴근했다.”<br>간호사 한소영: “나는 23시 40분 전에 병동을 나왔다.”<br>정원사 백만수: “그날은 쉬는 날이라 요양원에 없었다.”',
- b:'🔎 <b>증거</b><br>· 3월 7일 23:40 입실 서명의 초성은 <b>ㅂ</b><br>· 퇴실 기록: 원장 22:00 ✔, 간호사 23:30 ✔<br>· 정원에는 연못이 있다',
- h:'퇴실 기록이 있는 사람은 용의에서 빠져요. 입실 서명 초성 ㅂ과 진술이 어긋나는 사람은?'}
-];
-const EPI='연못 바닥에서 하은의 낡은 머리핀이 발견되었다. 장부의 ㅂ은 정원사 백만수였다. 문이 열리자 복도 끝의 노랫소리가 멎었다. 고마워. 이제 집에 갈 수 있겠어.';
 
-let code,role,room=null,myId=null,msgs=[];
-const show=id=>['lobby','wait','intro','game','win'].forEach(x=>$(x).classList.toggle('hide',x!==id));
+const S_ROOMS=[
+{n:'1. 로그인 화면',ans:['140309'],
+ sto:'문이 잠기고 모니터에 로그인창이 떴다. 비밀번호 6자리를 요구한다.',
+ svg:SV('<rect x="105" y="14" width="110" height="68" rx="4" fill="#0c2218" stroke="#6b6258" stroke-width="3"/><text x="160" y="54" fill="#6fcf97" font-size="13" text-anchor="middle" class="fl">LOGIN ▮</text><rect x="148" y="82" width="24" height="14" fill="#3a3a3a"/><rect x="90" y="96" width="140" height="8" rx="3" fill="#2a2a2a"/><rect x="250" y="70" width="26" height="26" fill="#e6d28c" opacity=".8"/>'),
+ a:'✉️ <b>환영 메일 (저장본)</b><br>“이클립스님, 섀도우 코어에 가입하신 날: <b>2014년 3월 9일</b>”',
+ b:'📝 <b>모니터에 붙은 포스트잇</b><br>“비번 = 가입일 숫자 8자리 중 <b>뒤의 6자리</b>.”',
+ h:'가입일을 20140309처럼 적고, 뒤 6자리만 남겨 보세요.'},
+{n:'2. 길드 창고',ans:['7259'],
+ sto:'로그인에 성공하자 화면이 길드 창고로 바뀌었다. 잠긴 상자 앞에서 아이템이 속삭이듯 깜빡인다.',
+ svg:SV([40,110,180,250].map((x,i)=>'<rect x="'+x+'" y="50" width="32" height="40" fill="'+['#3a3a4a','#2a3a4a','#4a3a2a','#3a2a4a'][i]+'" stroke="#6b6258"/>').join('')+'<circle cx="160" cy="28" r="12" fill="#cfd8ff" opacity=".35" class="fl"/>'),
+ a:'🎒 <b>창고 슬롯 번호</b><br>재의 반지 = 7번 · 거울 비늘 = 2번<br>뼈 피리 = 5번 · 달빛 조각 = 9번',
+ b:'⚖️ <b>아이템 무게표</b><br>재의 반지 1kg · 거울 비늘 2kg · 뼈 피리 3kg · 달빛 조각 4kg<br>“상자는 <b>가벼운 것부터</b> 슬롯 번호를 눌러야 열린다.”',
+ h:'가벼운 순서는 반지 → 비늘 → 피리 → 조각이에요. 각 슬롯 번호를 이어 보세요.'},
+{n:'3. 레이드 대기실',ans:['39'],
+ sto:'대기실 파티창에 여섯 개의 칸. 마지막 칸만 이름 없이 비어 있다. 채팅창에 누군가 타자를 치다 멈춘다.',
+ svg:SV([40,92,144,196,248].map(x=>'<circle cx="'+x+'" cy="65" r="16" fill="#241f2c" stroke="#6b6258"/>').join('')+'<text x="296" y="72" fill="#b3262e" font-size="20" class="fl">?</text>'),
+ a:'👥 <b>파티원 레벨</b><br>99 · 87 · 75 · 63 · 51 · <b>?</b>',
+ b:'📓 <b>공략 노트</b><br>“파티원의 레벨은 일정하게 낮아진다. 비어 있는 마지막 칸의 레벨이 문 번호다.”',
+ h:'레벨이 12씩 줄고 있어요. 51 다음은 얼마일까요?'},
+{n:'4. 던전 입구',ans:['섀도우'],
+ sto:'레이드 대기실 문이 열리자 던전 지도가 떴다. 입구의 어둠 속에서 누군가 이쪽을 보고 있다.',
+ svg:SV('<path d="M40 100 L40 40 L140 40 L140 90 L260 90" fill="none" stroke="#6fcf97" stroke-width="4" opacity=".6" stroke-dasharray="8 6"/><rect x="250" y="76" width="30" height="30" fill="#050405" stroke="#6b6258"/><ellipse cx="265" cy="90" rx="4" ry="9" fill="#d9d0c6" class="gh"/>'),
+ a:'🧭 <b>던전 길 안내 쪽지</b><br>북 → 동 → 남',
+ b:'🔑 <b>방향 열쇠말</b><br>북=섀 · 동=도 · 남=우 · 서=코<br>“길을 걸은 순서대로 읽어라.”',
+ h:'북 → 동 → 남에 해당하는 글자를 순서대로 읽어요.'},
+{n:'5. 서버실',ans:['2352','23:52'],
+ sto:'서버실 모니터가 종료 카운트다운에서 멈춰 있다. 이클립스의 캐릭터가 이쪽을 향해 서 있다.',
+ svg:SV([30,100,170,240].map(x=>'<rect x="'+x+'" y="14" width="50" height="100" fill="#14161c" stroke="#3a3f4a"/><rect x="'+(x+8)+'" y="24" width="6" height="6" fill="#6fcf97" class="fl"/><rect x="'+(x+8)+'" y="40" width="6" height="6" fill="#b3262e"/>').join('')),
+ a:'⏱️ <b>이클립스 캐릭터 정지 기록</b><br>마지막 행동: 서버 종료 <b>7분 전</b>',
+ b:'🕛 <b>서버 종료 공지</b><br>종료 시각 <b>23시 59분</b><br>“답은 숫자 4자리로 입력.”',
+ h:'23:59에서 7분을 빼 보세요. 콜론 없이 4자리로 써도 돼요.'},
+{n:'6. 오래된 게시판',ans:['사과해'],
+ sto:'서버실 문 옆에 오래된 길드 게시판 출력물이 붙어 있다. 몇몇 글자에 동그라미가 쳐져 있다.',
+ svg:SV('<rect x="95" y="10" width="130" height="110" fill="#d8cbb0" transform="rotate(-3 160 65)"/><path d="M110 40h90M110 60h90M110 80h70" stroke="#6b5a46" stroke-width="3"/><circle cx="116" cy="40" r="9" fill="none" stroke="#b3262e" stroke-width="2"/>'),
+ a:'📋 <b>길드 게시판 (5년 전, 작성자 이클립스)</b><br>1) 사냥터 점검 공지<br>2) 과금 아이템 안내<br>3) 해체 투표 결과',
+ b:'✍️ <b>출력물 여백의 메모</b><br>“각 제목의 첫 글자를 위에서부터 이어 읽어라. 내가 끝내 못 한 말이다.”',
+ h:'세 제목의 첫 글자만 이어서 읽어 보세요.'},
+{n:'7. 길드 마스터실',ans:['노바','정태오'],
+ sto:'마지막 방. 길드 마스터실 화면에 세 사람의 진술이 떠 있다. 이 중 한 명은 거짓말을 했다.',
+ svg:SV('<rect x="0" y="100" width="320" height="30" fill="#14110f"/>'+[70,160,250].map(x=>'<ellipse cx="'+x+'" cy="62" rx="22" ry="34" fill="#050405"/><circle cx="'+x+'" cy="50" r="12" fill="#0a090b"/>').join('')+'<circle cx="160" cy="52" r="2.5" fill="#b3262e" class="fl"/><circle cx="168" cy="52" r="2.5" fill="#b3262e" class="fl"/>'),
+ a:'🗣️ <b>길드원 진술</b><br>길드장 카론: “나는 음성채팅으로 레이드를 지휘했다. 뼈 피리는 만져 본 적도 없다.”<br>부길마 세이렌: “나는 23시 58분까지 창고 앞에 있었다.”<br>재무 노바: “나는 23시 30분에 먼저 자러 갔다. 그 뒤로는 아무것도 몰라.”',
+ b:'🔎 <b>서버 로그</b><br>· 이클립스를 묶은 스킬 ‘결속의 사슬’은 <b>뼈 피리 소지자만</b> 쓸 수 있다<br>· 23:52 뼈 피리 소지자의 이름은 <b>두 글자, 받침 없음</b><br>· 접속 종료 기록: 카론 <b>23:41</b>',
+ h:'23:41에 접속을 종료한 사람은 23:52에 스킬을 쓸 수 없어요. 두 글자 이름이면서 받침이 없는 사람은?'}
+];
+const THEMES={
+radio:{desc:'폐교 · 괴담 방송 · 6개 방 · 약 18분',emoji:'📻',name:'새벽 3시의 방송실',title:'방송실 사건 기록',cul:'교감 나병철',
+ sub:'두 명이 각자 다른 단서를 보며 목소리의 정체를 추리하는 약 18분짜리 방탈출',
+ story:'폐교를 앞둔 청솔중학교. 십 년째 매일 새벽 3시, 아무도 없는 방송실에서 같은 목소리가 흘러나온다. 방송부 소녀 ‘윤서’가 사라진 바로 그 방이다.',
+ intro:'<p class="story">십 년 전 겨울, 청솔중학교 방송부원 열네 살 ‘윤서’가 방송 직후 사라졌다. 학교는 단순 가출로 처리했다. 그런데 폐교를 앞둔 지금도 새벽 3시마다 빈 방송실에서 같은 목소리가 흘러나온다고 한다.</p><p class="story">두 조사원이 방송실에 들어서자 문이 잠기고 <b>ON AIR</b> 램프가 붉게 켜진다. 한 명은 <b>콘솔과 기록</b>을, 한 명은 <b>벽과 책상</b>을 본다. 서로 본 것을 말로 맞춰야 방송이 끝나고, 마지막에는 목소리를 막은 사람을 지목해야 한다.</p>',
+ rooms:[
+{n:'1. 방송실 문',ans:['0313'],
+ sto:'문이 등 뒤에서 잠기고 ON AIR 램프가 붉게 켜졌다. 안쪽 문에 4자리 자물쇠가 달려 있다.',
+ svg:SV('<rect x="110" y="30" width="100" height="70" fill="#241a1a" stroke="#6b6258" stroke-width="3"/><rect x="126" y="12" width="68" height="14" rx="3" fill="#7a1a1a" class="fl"/><text x="160" y="23" fill="#fff" font-size="10" text-anchor="middle">ON AIR</text><circle cx="160" cy="66" r="8" fill="none" stroke="#cfc3a6" stroke-width="2"/>'),
+ a:'🪧 <b>벽에 걸린 방송부 현판</b><br>“청솔중 방송부 · 창립 1993년 <b>3월 13일</b>”',
+ b:'📝 <b>자물쇠 옆 쪽지</b><br>“번호는 창립일의 <b>월 두 자리 + 일 두 자리</b>.”',
+ h:'창립일은 3월 13일이에요. 월과 일을 두 자리씩 이어 적어 보세요.'},
+{n:'2. 믹싱 콘솔',ans:['4712'],
+ sto:'자물쇠가 열리자 낡은 믹싱 콘솔이 보인다. 슬라이더가 저절로 천천히 움직인다.',
+ svg:SV('<rect x="40" y="60" width="240" height="50" rx="4" fill="#1d1a22" stroke="#3a3f4a"/>'+[70,120,170,220].map((x,i)=>'<rect x="'+x+'" y="68" width="6" height="34" fill="#0a090b"/><rect x="'+(x-4)+'" y="'+(70+i*7)+'" width="14" height="8" fill="#cfc3a6"/>').join('')+'<circle cx="160" cy="34" r="10" fill="#6fcf97" opacity=".3" class="fl"/>'),
+ a:'🎚️ <b>콘솔 채널 번호</b><br>마이크 = 4 · 테이프 = 1<br>라디오 = 7 · 효과음 = 2',
+ b:'📋 <b>방송 진행표</b><br>“송출 순서: 마이크 → 라디오 → 테이프 → 효과음. 순서대로 채널 번호를 눌러라.”',
+ h:'순서는 마이크 → 라디오 → 테이프 → 효과음이에요. 각 채널 번호를 이어 보세요.'},
+{n:'3. 거꾸로 감긴 테이프',ans:['도와줘'],
+ sto:'콘솔 아래 카세트가 혼자 돌아간다. 뒤집힌 소리가 낮게 흘러나온다.',
+ svg:SV('<rect x="90" y="30" width="140" height="70" rx="6" fill="#241f1a" stroke="#6b6258" stroke-width="3"/><circle cx="130" cy="64" r="16" fill="#0a090b" stroke="#cfc3a6"/><circle cx="190" cy="64" r="16" fill="#0a090b" stroke="#cfc3a6"/><ellipse cx="160" cy="20" rx="5" ry="9" fill="#d9d0c6" class="gh"/>'),
+ a:'📼 <b>들리는 소리를 받아 적은 것</b><br>“줘 · 와 · 도”',
+ b:'📓 <b>기술자 메모</b><br>“이 테이프는 거꾸로 감겨 있다. <b>끝에서부터</b> 읽어라.”',
+ h:'받아 적은 순서를 뒤집어서 읽어 보세요.'},
+{n:'4. 라디오 주파수',ans:['969','96.9'],
+ sto:'낡은 라디오가 저절로 켜졌다. 잡음 사이로 누군가 숨을 쉰다.',
+ svg:SV('<rect x="60" y="30" width="200" height="70" rx="8" fill="#2a2018" stroke="#6b6258" stroke-width="3"/><rect x="80" y="46" width="120" height="14" fill="#0f0d11"/><rect x="140" y="42" width="3" height="22" fill="#b3262e" class="fl"/><circle cx="226" cy="64" r="14" fill="#0a090b" stroke="#cfc3a6"/>'),
+ a:'📅 <b>주간 편성표 (주파수)</b><br>월 88.1 · 화 90.3 · 수 92.5 · 목 94.7 · 금 <b>?</b>',
+ b:'🔧 <b>엔지니어 메모</b><br>“주파수는 일정하게 올라간다. 금요일 주파수가 송출 번호다. 소수점은 빼고 입력.”',
+ h:'2.2씩 올라가고 있어요. 94.7 다음은?'},
+{n:'5. 방송 일지',ans:['1640','16:40'],
+ sto:'일지 마지막 장이 펼쳐져 있다. 그날 오후, 방송이 끝난 뒤 학교 전체가 정전됐다.',
+ svg:SV('<rect x="95" y="14" width="130" height="102" fill="#d8cbb0" transform="rotate(2 160 65)"/><path d="M110 40h95M110 58h95M110 76h60" stroke="#6b5a46" stroke-width="3"/><circle cx="250" cy="30" r="14" fill="#ffb347" opacity=".25" class="fl"/>'),
+ a:'📒 <b>방송 일지 (십 년 전)</b><br>마지막 방송 시작: 16:25<br>방송 길이: 15분',
+ b:'⚡ <b>정전 기록</b><br>“정전은 마지막 방송이 <b>끝난 순간</b> 일어났다.” 시각을 숫자 4자리로 입력.',
+ h:'시작 16:25에 15분을 더해 보세요.'},
+{n:'6. 마스터키 반납함',ans:['나병철','교감'],
+ sto:'마지막 방. 마스터키 반납함 위에 세 사람의 진술이 붙어 있다. 한 명은 십 년째 거짓말을 하고 있다.',
+ svg:SV('<rect x="0" y="100" width="320" height="30" fill="#14110f"/>'+[70,160,250].map(x=>'<ellipse cx="'+x+'" cy="62" rx="22" ry="34" fill="#050405"/><circle cx="'+x+'" cy="50" r="12" fill="#0a090b"/>').join('')+'<rect x="146" y="84" width="28" height="10" fill="#cfc3a6" class="fl"/>'),
+ a:'🗣️ <b>교직원 진술</b><br>교감 나병철: “그날 나는 16시에 퇴근했다.”<br>교사 오수진: “나는 16시 10분에 퇴근했고 열쇠는 본 적 없다.”<br>수위 방태식: “나는 18시에 숙직을 시작했다. 정전 때는 학교에 없었다.”',
+ b:'🔎 <b>마스터키 대출부</b><br>· 정전 직후 <b>16:45</b> 마스터키 대출 서명의 성(姓) 초성: <b>ㄴ</b><br>· 퇴근부: 오수진 16:10 ✔ · 방태식 숙직 18:00 시작',
+ h:'16:45에 학교에 있었고 성의 초성이 ㄴ인 사람은 누구일까요?'}
+ ],
+ epi:'마스터키 반납함 뒤, 벽으로 막힌 방음 부스에서 윤서의 낡은 녹음기와 명찰이 발견되었다. 교감 나병철은 끝내 입을 열었다. ON AIR 램프가 꺼졌다. 이제 방송을 끝낼게요. 들어줘서 고마워요.',
+ why:'십 년 전 윤서는 낡은 체육관 천장이 무너질 위험이 있다는 점검 보고서를 입수해 점심 방송에서 알리려 했다. 보수 비용을 숨기고 싶던 교감 나병철은 정전을 일으켜 방송을 끊고, 마스터키로 윤서를 방음 부스에 가두었다. 이튿날 문이 열렸을 때 윤서는 이미 돌아오지 못했고, 교감은 이를 가출로 꾸몄다. 새벽 3시마다 흘러나온 목소리는 끝나지 못한 그날의 방송을 마저 하려는 윤서의 마지막 방송이었다.'},
+shadow:{desc:'온라인 게임 · 실종 · 7개 방 · 약 20분',emoji:'🖥️',name:'섀도우 코어: 마지막 접속',title:'섀도우 코어 사건 기록',cul:'재무 노바(정태오)',
+ sub:'두 명이 각자 다른 단서를 보며 사라진 유저의 진실을 추리하는 약 20분짜리 방탈출',
+ story:'서비스를 종료한 MMORPG ‘섀도우 코어’. 마지막 레이드 이후 행방불명된 유저 ‘이클립스’의 PC방 자리에서, 닫힌 서버에 아직 접속 중인 캐릭터가 발견되었다.',
+ intro:'<p class="story">그해 마지막 밤 23시 59분 59초, 섀도우 코어의 서버가 영원히 닫혔다. 최종 레이드에 참가한 직장인 ‘서진우’(닉네임 이클립스)는 그 뒤로 사흘째 연락이 없다.</p><p class="story">그의 단골 PC방에서 꺼지지 않은 모니터가 발견되었다. 서버는 없는데 화면 속 캐릭터가 이쪽을 돌아본다. 두 조사원이 자리에 앉자 문이 잠기고 화면에 <b>“로그아웃 중…”</b>이 뜬다. 한 명은 <b>화면</b>을, 한 명은 <b>책상 위 물건</b>을 본다. 마지막에는 그를 가둔 사람을 지목해야 한다.</p>',
+ rooms:S_ROOMS,
+ epi:'노바의 인벤토리에서 뼈 피리가 나왔고, 잠들었다던 시각의 채팅 기록이 그를 가리켰다. 서버실 뒤편 창고에서 이클립스는 탈진한 채 발견되었다. 모니터 속 루미가 처음으로 로그아웃 버튼을 눌렀다. 이제 가도 돼요. 고마워요.',
+ why:'5년 전 신입 ‘루미’(열여섯 살)는 레이드 도중 노바의 장난 같은 파티 해체로 던전에 혼자 남겨졌고, 길드의 누구도 돕지 않았다. 그날 이후 루미는 다시 접속하지 않았다. 이클립스는 그 밤의 로그를 간직했다가 서버 종료일에 길드원 앞에서 공개하고 사과하려 했다. 지금은 유명 스트리머가 된 노바는 이를 막으려 그를 폐쇄될 PC방 서버실에 가두었다. 화면 속에 서 있던 루미는 사라진 것이 아니라, 끝내 사과를 기다리던 마지막 접속자였다.'}
+};
+let curTheme='',prevStage=0,lastStage=-9;
+const chosen=()=>room&&room.v1&&room.v1===room.v2&&THEMES[room.v1]?room.v1:null;
+const TH=()=>THEMES[chosen()||curTheme]||THEMES.shadow;
+function tryImg(base,cb){const ex=['png','jpg','webp'];(function nx(i){if(i>=ex.length)return;const im=new Image(),u='img/'+base+'.'+ex[i];im.onload=()=>cb(u);im.onerror=()=>nx(i+1);im.src=u})(0)}
+const GEN={emoji:'🔦',name:'2인 추리 방탈출',sub:'두 명이 각자 다른 단서를 보며 진실을 추리하는 협동 방탈출',story:'낯선 곳에 갇힌 두 조사원. 초대 코드로 만나 인사를 나누고, 함께 이야기할 테마를 고르세요.',intro:''};
+function applyTheme(k){
+  k=THEMES[k]?k:'_';if(curTheme===k)return;curTheme=k;const t=THEMES[k]||GEN;
+  $('ttl').textContent=t.emoji+' '+t.name;$('tsub').textContent=t.sub;$('lstory').textContent=t.story;
+  $('introTxt').innerHTML=t.intro;$('introImg').innerHTML='';$('winImg').innerHTML='';
+  document.title=t.name+' – 2인 추리 방탈출';
+  if(k!=='_')tryImg(k+'_intro',u=>{if(curTheme===k)$('introImg').innerHTML='<img class="scene" src="'+u+'" style="margin-bottom:10px">'});
+  lastStage=-9;
+}
+function drawPick(){
+  const me=room['v'+role],ot=room['v'+(3-role)];
+  const lb=k=>k?THEMES[k].emoji+' '+THEMES[k].name:'고르는 중…';
+  $('pickState').textContent='나: '+lb(me)+' · '+nm(3-role)+': '+lb(ot)+(me&&ot&&me!==ot?'  ➜ 서로 달라요. 채팅으로 의논해 보세요!':'');
+  document.querySelectorAll('#pickBtns button').forEach(b=>b.className=b.dataset.k===me?'':'alt');
+  drawChat();
+}
+function flash(){const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+  ['game','win'].forEach(id=>{const e=$(id);e.classList.remove('enter');void e.offsetWidth;e.classList.add('enter')})}
+function setScene(r){const st=room.stage,k=curTheme;$('scene').innerHTML=r.svg;
+  tryImg(k+'_'+st,u=>{if(room.stage===st&&curTheme===k)$('scene').innerHTML='<img class="scene" src="'+u+'">'})}
+
+let code,role,room=null,myId=null,msgs=[],myName='';
+try{$('nameIn').value=localStorage.getItem('haewolName')||''}catch(e){}
+function getName(){
+  const v=$('nameIn').value.trim().slice(0,10);
+  if(!v){lerr('먼저 이름을 입력해 주세요.');$('nameIn').focus();return null}
+  try{localStorage.setItem('haewolName',v)}catch(e){}
+  return myName=v;
+}
+const nm=r=>(room&&room['n'+r])||('플레이어 '+r);
+const show=id=>{['lobby','wait','pick','intro','game','win'].forEach(x=>$(x).classList.toggle('hide',x!==id));$('chatCard').classList.toggle('hide',!['pick','intro','game'].includes(id))};
 const lerr=t=>$('lmsg').textContent=t;
 signInAnonymously(auth).then(c=>{myId=c.user.uid}).catch(e=>lerr('접속 실패: 익명 로그인이 켜져 있는지 확인해 주세요. ('+e.code+')'));
 const rr=()=>doc(fs,'rooms',code);
-const say=async(m,r)=>{try{await setDoc(doc(fs,'rooms',code,'msgs',Date.now()+'_'+Math.random().toString(36).slice(2,6)),{t:Date.now(),r:r,m:m})}catch(e){}};
+const say=async(m,r)=>{try{await setDoc(doc(fs,'rooms',code,'msgs',Date.now()+'_'+Math.random().toString(36).slice(2,6)),{t:Date.now(),r:r,m:m,n:r?myName:''})}catch(e){}};
+
+Object.keys(THEMES).forEach(k=>{const w=document.createElement('div');w.style.margin='0 0 10px';
+  const b=document.createElement('button');b.dataset.k=k;b.textContent=THEMES[k].emoji+' '+THEMES[k].name;
+  b.onclick=async()=>{if(room)try{await updateDoc(rr(),{['v'+role]:k})}catch(e){}};
+  const d=document.createElement('p');d.className='sub';d.style.margin='4px 0 0';d.textContent=THEMES[k].desc;
+  w.append(b,d);$('pickBtns').appendChild(w)});
+applyTheme(null);
 
 // 잔잔한 배경음 (WebAudio)
-let ac=null,mOn=true;
+let ac=null,mOn=true,mg=null,vol=.5;
 function startMusic(){
   if(ac)return;
   ac=new(window.AudioContext||window.webkitAudioContext)();
-  const g=ac.createGain();g.gain.value=.06;g.connect(ac.destination);
+  mg=ac.createGain();mg.gain.value=vol*.12;mg.connect(ac.destination);const g=mg;
   const ch=[[220,261.6,329.6],[174.6,220,261.6],[164.8,196,246.9],[196,233.1,293.7]];let i=0;
   const play=()=>{const t=ac.currentTime;ch[i++%4].forEach((f,k)=>{const o=ac.createOscillator(),e=ac.createGain();o.type='sine';o.frequency.value=f*(k==2?1.004:1);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.5,t+2.5);e.gain.linearRampToValueAtTime(0,t+7);o.connect(e);e.connect(g);o.start(t);o.stop(t+7.2)})};
   play();setInterval(play,6000);
 }
+$('vol').oninput=e=>{vol=e.target.value/100;if(mg)mg.gain.value=vol*.12};
 $('mus').onclick=()=>{startMusic();if(mOn){ac.suspend();mOn=false;$('mus').textContent='🔇 음악 켬'}else{ac.resume();mOn=true;$('mus').textContent='🎵 음악 끔'}};
 
 $('create').onclick=async()=>{
   if(!myId)return lerr('아직 연결 중이에요. 잠시 후 다시 눌러 주세요.');
+  if(!getName())return;
   startMusic();
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   code=Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');
-  try{await setDoc(rr(),{p1:myId,p2:null,stage:0,hintUsed:0,hintStage:-1,startedAt:null,finishedAt:null});role=1;enter()}
+  try{await setDoc(rr(),{p1:myId,p2:null,n1:myName,n2:'',v1:'',v2:'',stage:0,hintUsed:0,hintStage:-1,startedAt:null,finishedAt:null});role=1;enter()}
   catch(e){lerr('방을 만들지 못했어요. Firestore 규칙을 확인해 주세요. ('+e.code+')')}
 };
 $('join').onclick=async()=>{
   if(!myId)return lerr('아직 연결 중이에요. 잠시 후 다시 눌러 주세요.');
+  if(!getName())return;
   startMusic();
   code=$('codeIn').value.trim().toUpperCase();
   if(code.length!==5)return lerr('코드 5자리를 입력해 주세요.');
@@ -173,8 +301,9 @@ $('join').onclick=async()=>{
     const s=await getDoc(rr());
     if(!s.exists())return lerr('그 코드의 방이 없어요.');
     const d=s.data();
-    if(d.p1===myId)role=1;else if(d.p2===myId)role=2;
-    else if(!d.p2){await updateDoc(rr(),{p2:myId});role=2}
+    if(d.p1===myId){role=1;await updateDoc(rr(),{n1:myName})}
+    else if(d.p2===myId){role=2;await updateDoc(rr(),{n2:myName})}
+    else if(!d.p2){await updateDoc(rr(),{p2:myId,n2:myName});role=2;say(myName+'님이 입장했어요. 인사를 나눠 보세요!',0)}
     else return lerr('이미 두 명이 들어온 방이에요.');
     enter();
   }catch(e){lerr('참가하지 못했어요. ('+e.code+')')}
@@ -186,18 +315,22 @@ function enter(){
   onSnapshot(rr(),s=>{if(s.exists()){room=s.data();render()}});
   onSnapshot(collection(fs,'rooms',code,'msgs'),s=>{msgs=s.docs.map(x=>x.data()).sort((a,b)=>a.t-b.t);drawChat()});
 }
-let lastStage=-9;
 function render(){
+  applyTheme(chosen());
+  if(room.p2){if(prevStage>0&&room.stage>prevStage)flash();prevStage=room.stage}
+  const N=TH().rooms.length;
   if(!room.p2){show('wait');$('wcode').textContent=code;return}
-  if(room.stage===0){show('intro');return}
-  if(room.stage>5){show('win');drawResult();return}
+  if(!chosen()){show('pick');drawPick();return}
+  if(room.stage===0){show('intro');$('pair').textContent='조사원: '+nm(1)+' · '+nm(2);return}
+  if(room.stage>N){show('win');drawResult();return}
   show('game');
-  const r=ROOMS[room.stage-1];
+  const r=TH().rooms[room.stage-1];
+  const stp=document.querySelector('.steps');if(stp.children.length!==N)stp.innerHTML='<i></i>'.repeat(N);
   document.querySelectorAll('.steps i').forEach((el,i)=>el.className=i+1<room.stage?'done':i+1===room.stage?'on':'');
-  $('who').textContent=role===1?'플레이어 1 · 기록 담당':'플레이어 2 · 현장 담당';
+  $('who').textContent=nm(role)+(role===1?' · 기록 담당':' · 현장 담당');
   $('rc').textContent='방 코드 '+code;
   $('stTitle').textContent=r.n;
-  if(lastStage!==room.stage){$('scene').innerHTML=r.svg;lastStage=room.stage}
+  if(lastStage!==room.stage){setScene(r);lastStage=room.stage}
   $('sto').textContent=r.sto;
   $('clue').innerHTML=role===1?r.a:r.b;
   const left=3-room.hintUsed,shown=room.hintStage===room.stage;
@@ -214,7 +347,7 @@ $('hintBtn').onclick=async()=>{
 function drawChat(){
   const l=$('log');l.textContent='';
   msgs.forEach(m=>{const d=document.createElement('div');
-    if(m.r===0)d.className='sys';else{d.textContent='P'+m.r+': '+m.m;if(m.r===role)d.className='me'}
+    if(m.r===0)d.className='sys';else{d.textContent=(m.n||nm(m.r))+': '+m.m;if(m.r===role)d.className='me'}
     if(m.r===0)d.textContent=m.m;l.appendChild(d)});
   l.scrollTop=l.scrollHeight;
 }
@@ -224,14 +357,14 @@ async function sendChat(){
 }
 $('send').onclick=sendChat;$('chatIn').onkeydown=e=>{if(e.key==='Enter')sendChat()};
 async function check(){
-  if(!room||room.stage<1||room.stage>5)return;
-  const v=$('ans').value.replace(/\s/g,''),r=ROOMS[room.stage-1],m=$('msg');
+  const N=TH().rooms.length;if(!room||room.stage<1||room.stage>N)return;
+  const v=$('ans').value.replace(/\s/g,''),r=TH().rooms[room.stage-1],m=$('msg');
   if(r.ans.includes(v)){
     m.className='good';m.textContent='';$('ans').value='';
     const n=room.stage+1;
     try{
-      await updateDoc(rr(),n>5?{stage:n,finishedAt:Date.now()}:{stage:n});
-      say('정답은 '+r.ans[0]+'입니다. '+(n>5?'진실이 드러났습니다…':'다음 방으로 넘어갑니다!'),0);
+      await updateDoc(rr(),n>N?{stage:n,finishedAt:Date.now()}:{stage:n});
+      say('정답은 '+r.ans[0]+'입니다. '+(n>N?'진실이 드러났습니다…':'다음 방으로 넘어갑니다!'),0);
     }catch(e){m.className='bad';m.textContent='저장에 실패했어요. 다시 시도해 주세요.'}
   }else{
     m.className='bad';m.textContent='틀렸어요. 서로의 단서를 다시 맞춰 보세요.';
@@ -242,21 +375,25 @@ $('go').onclick=check;$('ans').onkeydown=e=>{if(e.key==='Enter')check()};
 
 function wrap(c,t,x,y,w,lh){let line='';for(const ch of t){if(c.measureText(line+ch).width>w){c.fillText(line,x,y);y+=lh;line=ch}else line+=ch}c.fillText(line,x,y);return y+lh}
 function drawResult(){
-  $('epi').textContent=EPI;
+  $('epi').textContent=TH().epi;$('why').textContent=TH().why;
+  if(!$('winImg').firstChild){const k=curTheme;tryImg(k+'_end',u=>{if(!$('winImg').firstChild)$('winImg').innerHTML='<img class="scene" src="'+u+'" style="margin-bottom:10px">'})}
   const cv=$('cv'),c=cv.getContext('2d');
   c.fillStyle='#0b0a0c';c.fillRect(0,0,900,1200);
   c.strokeStyle='#b3262e';c.lineWidth=4;c.strokeRect(30,30,840,1140);
-  c.textAlign='center';c.fillStyle='#d9c9b4';c.font='bold 54px serif';c.fillText('해월 요양원 사건 기록',450,150);
+  c.textAlign='center';c.fillStyle='#d9c9b4';c.font='bold 54px serif';c.fillText(TH().title,450,150);
   c.fillStyle='#b3262e';c.font='bold 44px serif';c.fillText('사건 종결',450,230);
   const s=room.finishedAt&&room.startedAt?Math.round((room.finishedAt-room.startedAt)/1000):0;
   c.fillStyle='#e8e0d4';c.font='34px serif';
   c.fillText('걸린 시간  '+Math.floor(s/60)+'분 '+(s%60)+'초',450,340);
   c.fillText('사용한 힌트  '+room.hintUsed+' / 3',450,400);
-  c.fillText('범인  정원사 백만수',450,460);
+  c.fillText('범인  '+TH().cul,450,460);
+  c.fillStyle='#d9c9b4';c.font='bold 36px serif';
+  c.fillText('조사원  '+nm(1)+' · '+nm(2),450,530);
+  c.fillStyle='#e8e0d4';
   c.fillStyle='#8f8578';c.font='28px serif';c.textAlign='left';
-  wrap(c,EPI,90,600,720,48);
+  wrap(c,TH().epi,90,600,720,48);
   c.textAlign='center';c.fillStyle='#6b6258';c.font='24px serif';
-  c.fillText('방 코드 '+code+' · 두 조사원의 기록',450,1110);
+  c.fillText('방 코드 '+code+' · '+nm(1)+' · '+nm(2)+'의 기록',450,1110);
 }
 $('save').onclick=()=>{const a=document.createElement('a');a.download='haewol-result.png';a.href=$('cv').toDataURL('image/png');a.click()};
 </script>
