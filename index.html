@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>둘이서 방탈출 – 잠긴 서재</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4efe6;--card:#fffaf0;--tx:#2a2118;--mut:#7a6b58;--ac:#b4591f;--bd:#dccfb8;--ok:#2e7d4f;--bad:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14110d;--card:#201b15;--tx:#efe6d6;--mut:#a39682;--ac:#e08a4a;--bd:#3a3128;--ok:#6fcf97;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14110d;--card:#201b15;--tx:#efe6d6;--mut:#a39682;--ac:#e08a4a;--bd:#3a3128;--ok:#6fcf97;--bad:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans KR",system-ui,-apple-system,sans-serif;line-height:1.55}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:8px 0 4px}h2{font-size:18px;margin:0 0 8px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin:12px 0}
+button{font:inherit;border:0;border-radius:10px;padding:11px 16px;background:var(--ac);color:#fff;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+input{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1}
+.code{font-size:34px;letter-spacing:8px;font-weight:800;color:var(--ac);text-align:center;margin:10px 0}
+.clue{font-size:17px;line-height:1.9}
+.pill{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;border:1px solid var(--bd);color:var(--mut)}
+.steps{display:flex;gap:6px;margin:0 0 8px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--bd)}.steps i.on{background:var(--ac)}.steps i.done{background:var(--ok)}
+#msg{min-height:22px;font-size:14px;margin-top:8px}.bad{color:var(--bad)}.good{color:var(--ok)}
+#log{max-height:180px;overflow-y:auto;font-size:14px;display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+#log div{padding:5px 10px;border-radius:10px;background:var(--bg);max-width:85%}
+#log .me{align-self:flex-end;background:var(--ac);color:#fff}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🔐 잠긴 서재</h1>
+<p class="sub">둘이서 탈출하는 협동 방탈출 · 서로 다른 단서를 보고 대화로 풀어요</p>
+
+<div id="lobby" class="card">
+  <h2>시작하기</h2>
+  <p class="sub">한 명이 방을 만들고, 초대 코드를 친구에게 알려주세요.</p>
+  <button id="create">방 만들기</button>
+  <p class="sub" style="margin:16px 0 8px">초대 코드가 있나요?</p>
+  <div class="row"><input id="codeIn" maxlength="5" placeholder="코드 5자리" autocapitalize="characters"><button id="join" class="alt">참가</button></div>
+  <div id="lmsg" class="bad" style="margin-top:8px;font-size:14px"></div>
+</div>
+
+<div id="wait" class="card hide">
+  <h2>친구를 기다리는 중…</h2>
+  <p class="sub">이 코드를 친구에게 보내세요. 같은 페이지 링크에서 입력하면 바로 시작돼요.</p>
+  <div class="code" id="wcode"></div>
+  <div class="row"><button id="copy" class="alt">코드 복사</button></div>
+</div>
+
+<div id="game" class="hide">
+  <div class="steps"><i></i><i></i><i></i></div>
+  <span class="pill" id="who"></span> <span class="pill" id="rc"></span>
+  <div class="card">
+    <h2 id="stTitle"></h2>
+    <div class="clue" id="clue"></div>
+    <div class="row" style="margin-top:12px"><input id="ans" placeholder="정답 입력"><button id="go">확인</button></div>
+    <div id="msg"></div>
+  </div>
+  <div class="card">
+    <h2>대화</h2>
+    <div id="log"></div>
+    <div class="row"><input id="chatIn" placeholder="내가 본 단서를 말해 보세요"><button id="send" class="alt">보내기</button></div>
+  </div>
+</div>
+
+<div id="win" class="card hide" style="text-align:center">
+  <h2>🎉 탈출 성공!</h2>
+  <p id="time" class="sub"></p>
+  <p>서재의 문이 열렸어요. 함께 해낸 거예요!</p>
+</div>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,collection,setDoc,getDoc,updateDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyCOSbRa1aL8OzkDYkrRR3jPeRYAPNFlRbk",
+  authDomain:"shadowcore-boom.firebaseapp.com",
+  projectId:"shadowcore-boom",
+  storageBucket:"shadowcore-boom.firebasestorage.app",
+  messagingSenderId:"996037958800",
+  appId:"1:996037958800:web:68a95089c292347b374c15"
+};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const fs=getFirestore(app);
+
+const $=id=>document.getElementById(id);
+const STAGES=[
+ {t:"1. 벽 속의 금고 (3자리 숫자)",a:"🕰️ 벽시계가 <b>4시 15분</b>을 가리키고 있어요.<br>📅 달력에 <b>9일</b>이 빨간 동그라미로 표시돼 있어요.",b:"📝 쪽지: “금고 번호는 <b>시계의 시</b>, <b>달력의 동그라미 날짜</b>, <b>시계의 분 ÷ 5</b> 를 순서대로 이어 쓴다.”",ans:"493"},
+ {t:"2. 책상 서랍 (3자리 숫자)",a:"💡 램프가 <b>🔴 빨강 → 🔵 파랑 → 🟡 노랑</b> 순서로 켜졌다 꺼져요.",b:"📝 서랍 위 표: <b>빨강=2, 파랑=7, 노랑=5</b><br>“램프가 켜진 순서대로 숫자를 입력하라.”",ans:"275"},
+ {t:"3. 서재의 문 (네 글자 낱말)",a:"🚪 문에 기호 네 개가 새겨져 있어요: <b>★ ♥ ♣ ♠</b>",b:"📖 낡은 책 속 해독표: <b>★=탈, ♥=출, ♣=성, ♠=공</b><br>“문의 기호를 왼쪽부터 읽어라.”",ans:"탈출성공"}
+];
+let code,role,room=null,myId=null,msgs=[];
+const show=id=>["lobby","wait","game","win"].forEach(x=>$(x).classList.toggle("hide",x!==id));
+const lerr=t=>$("lmsg").textContent=t;
+
+signInAnonymously(auth).then(c=>{myId=c.user.uid}).catch(e=>lerr("접속 실패: Firebase에서 익명 로그인이 켜져 있는지 확인해 주세요. ("+e.code+")"));
+const roomRef=()=>doc(fs,"rooms",code);
+
+$("create").onclick=async()=>{
+  if(!myId)return lerr("아직 연결 중이에요. 잠시 후 다시 눌러 주세요.");
+  const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  code=Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join("");
+  try{
+    await setDoc(roomRef(),{p1:myId,p2:null,stage:1,startedAt:null,finishedAt:null});
+    role=1;enter();
+  }catch(e){lerr("방을 만들지 못했어요. Firestore 규칙을 확인해 주세요. ("+e.code+")")}
+};
+$("join").onclick=async()=>{
+  if(!myId)return lerr("아직 연결 중이에요. 잠시 후 다시 눌러 주세요.");
+  code=$("codeIn").value.trim().toUpperCase();
+  if(code.length!==5)return lerr("코드 5자리를 입력해 주세요.");
+  try{
+    const s=await getDoc(roomRef());
+    if(!s.exists())return lerr("그 코드의 방이 없어요.");
+    const d=s.data();
+    if(d.p1===myId)role=1;
+    else if(d.p2===myId)role=2;
+    else if(!d.p2){await updateDoc(roomRef(),{p2:myId,startedAt:Date.now()});role=2}
+    else return lerr("이미 두 명이 들어온 방이에요.");
+    enter();
+  }catch(e){lerr("참가하지 못했어요. 다시 시도해 주세요. ("+e.code+")")}
+};
+$("copy").onclick=()=>{try{navigator.clipboard.writeText(code);$("copy").textContent="복사됨!"}catch(e){}};
+
+function enter(){
+  onSnapshot(roomRef(),s=>{if(s.exists()){room=s.data();render()}});
+  onSnapshot(collection(fs,"rooms",code,"msgs"),s=>{
+    msgs=s.docs.map(x=>x.data()).sort((a,b)=>a.t-b.t);drawChat();
+  });
+}
+function render(){
+  if(!room.p2){show("wait");$("wcode").textContent=code;return}
+  if(room.stage>3){
+    show("win");
+    if(room.finishedAt&&room.startedAt){const s=Math.round((room.finishedAt-room.startedAt)/1000);
+      $("time").textContent="걸린 시간 "+Math.floor(s/60)+"분 "+(s%60)+"초";}
+    return;
+  }
+  show("game");
+  const st=STAGES[room.stage-1];
+  document.querySelectorAll(".steps i").forEach((el,i)=>el.className=i+1<room.stage?"done":i+1===room.stage?"on":"");
+  $("who").textContent="나는 플레이어 "+role;
+  $("rc").textContent="방 코드 "+code;
+  $("stTitle").textContent=st.t;
+  $("clue").innerHTML=role===1?st.a:st.b;
+  drawChat();
+}
+function drawChat(){
+  const l=$("log");
+  l.textContent="";
+  msgs.forEach(m=>{const d=document.createElement("div");d.textContent="P"+m.r+": "+m.m;if(m.r===role)d.className="me";l.appendChild(d)});
+  l.scrollTop=l.scrollHeight;
+}
+async function sendChat(){
+  const v=$("chatIn").value.trim();if(!v||!code)return;
+  $("chatIn").value="";
+  try{await setDoc(doc(fs,"rooms",code,"msgs",Date.now()+"_"+myId),{t:Date.now(),r:role,m:v.slice(0,200)})}catch(e){}
+}
+$("send").onclick=sendChat;
+$("chatIn").onkeydown=e=>{if(e.key==="Enter")sendChat()};
+async function check(){
+  if(!room||room.stage>3)return;
+  const v=$("ans").value.replace(/\s/g,"");
+  const m=$("msg");
+  if(v===STAGES[room.stage-1].ans){
+    m.className="good";m.textContent="찰칵! 열렸어요 🔓";$("ans").value="";
+    const n=room.stage+1;
+    try{await updateDoc(roomRef(),n>3?{stage:n,finishedAt:Date.now()}:{stage:n})}catch(e){m.className="bad";m.textContent="저장에 실패했어요. 다시 시도해 주세요."}
+  }else{
+    m.className="bad";m.textContent="틀렸어요. 서로의 단서를 다시 맞춰 보세요.";
+    const c=$("ans");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");
+  }
+}
+$("go").onclick=check;
+$("ans").onkeydown=e=>{if(e.key==="Enter")check()};
+</script>
+</body>
+</html>
