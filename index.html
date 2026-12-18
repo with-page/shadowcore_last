@@ -226,6 +226,33 @@ body[data-g="e"][data-end="secret"]:after{background:linear-gradient(90deg,#b36b
 #rm{margin:8px 0 12px!important;font-size:13.5px}
 .spin:before{content:"";display:inline-block;width:12px;height:12px;border:2px solid #8a867c;border-top-color:var(--ac);border-radius:50%;margin-right:8px;vertical-align:-2px;animation:spn .8s linear infinite}
 @keyframes spn{to{transform:rotate(360deg)}}
+
+/* ===== prologue reader ===== */
+.pro{margin:16px 0 4px;word-break:keep-all;overflow-wrap:break-word;color:#bdb7a9}
+.pro-l{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-family:var(--mono);font-size:10px;letter-spacing:.32em;color:var(--mut)}
+.pro-l:after{content:"";flex:1;height:1px;background:var(--bd)}
+.pg{margin:0 0 22px}
+.ln{margin:0 0 9px;line-height:1.95;font-size:15.5px;animation:lnIn .8s ease-out backwards}
+@keyframes lnIn{from{opacity:0;transform:translateY(8px)}}
+.pro.still .ln{animation:none}
+.ln.st{font-family:var(--mono);font-size:12.5px;letter-spacing:.16em;color:var(--ac);margin-bottom:10px}
+.ln.st:before{content:"▍";margin-right:6px}
+.ln.q{border-left:2px solid var(--ac);padding:4px 0 4px 14px;margin:12px 0;font-style:italic;color:#ece6d8;background:linear-gradient(90deg,#b3262e14,transparent)}
+.pro mark.tm{background:none;color:#f0e9d8;font-family:var(--mono);font-size:.92em;border-bottom:1px solid var(--ac);padding:0 2px}
+.brief{margin-top:4px;padding:14px 14px 6px;border:1px solid #4a4c55;border-radius:6px;background:#0d0e11}
+.brief .bl{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--ac);margin-bottom:10px}
+#s-lobby{max-width:620px}
+#cr{float:right;padding:4px 10px;font-size:12px;font-weight:500}
+button.chip{background:#0f1013;color:#bdb7a9;font-weight:500;cursor:pointer;transition:border-color .2s,background .2s}
+button.chip:hover{border-color:var(--ac)}
+button.chip.sel{border-color:var(--ac);background:#b3262e22;color:#f0e9d8}
+/* 데스크톱: 채팅을 도입부·사건선택·엔딩에서도 오른쪽에 고정 */
+@media(min-width:821px){
+ body.hastabs:not([data-g="1"]) main{display:grid;grid-template-columns:minmax(0,1fr) 330px;column-gap:16px;align-items:start;max-width:1040px}
+ body.hastabs:not([data-g="1"]) main>section{grid-column:1}
+ body.hastabs:not([data-g="1"]) #chatDock{grid-column:2;grid-row:1;position:sticky;top:12px}
+ body.hastabs:not([data-g="1"]) #chatDock #log{max-height:56vh}
+}
 </style>
 </head>
 <body>
@@ -253,7 +280,8 @@ body[data-g="e"][data-end="secret"]:after{background:linear-gradient(90deg,#b36b
   </div>
   <div class="cases rise" style="--d:.16s">
     <p class="sub">방에 둘이 모이면, 채팅으로 의논해서 함께 할 사건을 고릅니다.</p>
-    <div class="chips"><span class="chip"><b>CASE 017</b>부재중입니다.</span><span class="chip"><b>CASE 019</b>동조 불능</span></div>
+    <div class="chips" id="chips"><button type="button" class="chip" data-id="017"><b>CASE 017</b>부재중입니다.</button><button type="button" class="chip" data-id="019"><b>CASE 019</b>동조 불능</button></div>
+    <p class="sub hint" style="margin-bottom:2px!important">하고 싶은 사건을 눌러 미리 골라둘 수 있어요 (선택)</p>
     <p class="sub hint">🎧 소리와 함께 즐기는 걸 추천해요 · 우측 상단 ⚙에서 볼륨 조절</p>
   </div>
 </section>
@@ -270,7 +298,7 @@ body[data-g="e"][data-end="secret"]:after{background:linear-gradient(90deg,#b36b
         <p class="tk-h">이 코드를 함께할 사람에게 보내 주세요.</p>
       </div>
       <div id="pl"></div>
-      <p class="story" id="pro"></p>
+      <div class="pro" id="pro"></div>
       <button id="rd">준비</button><p class="sub" id="ls"></p>
     </div>
   </div>
@@ -286,7 +314,7 @@ body[data-g="e"][data-end="secret"]:after{background:linear-gradient(90deg,#b36b
       <div id="mats"></div>
       <div class="card"><div id="qf"></div><div id="cf" class="hide"></div><div id="fin" class="hide"></div><div id="msg"></div></div>
     </div>
-    <div class="pane" id="p2"><div class="card"><h2>실시간 채팅</h2><div id="log"></div>
+    <div class="pane" id="p2"><div class="card"><h2>실시간 채팅 <button id="cr" class="alt" title="채팅이 안 보이면 눌러 주세요">🔄 새로고침</button></h2><div id="log"></div>
       <div class="row"><input id="ci" placeholder="본 자료를 직접 설명해 주세요" enterkeyhint="send" autocomplete="off"><button id="send" class="alt">전송</button></div></div></div>
   </div>
 </section>
@@ -294,8 +322,8 @@ body[data-g="e"][data-end="secret"]:after{background:linear-gradient(90deg,#b36b
 <section id="s-end" class="hide">
   <div class="card fade" id="eb"><h2 id="en"></h2><p class="story" id="et"></p><p class="sub" id="el"></p></div>
   <canvas id="cv" width="900" height="1200"></canvas>
-  <div class="row"><button id="save">리포트 이미지 저장</button><button id="replay" class="alt">엔딩 다시 보기</button><button id="home" class="alt">메인으로</button></div>
-  <div class="card" id="nx"><h2>같은 방에서 다음 사건</h2><div id="nxb"></div></div>
+  <div class="row"><button id="save">리포트 이미지 저장</button><button id="replay" class="alt">엔딩 다시 보기</button><button id="home" class="alt">🏠 메인으로</button></div>
+  <div class="card" id="nx"><h2>다른 사건 하기 (같은 방)</h2><div id="nxb"></div></div>
 </section>
 <section id="s-pick" class="hide"><div class="card"><h2>함께 사건을 골라요</h2><p class="sub">아래 채팅으로 의논한 뒤, <b>두 사람이 같은 사건</b>을 고르면 바로 입장해요.</p><div id="pkb"></div><p class="sub" id="pks" style="white-space:pre-line"></p></div></section>
 <div id="chatDock" class="hide"></div>
@@ -356,11 +384,12 @@ async function takeover(x,n){
   if(off.length!==1&&!(off.length===2&&m.length===1))return off.length?0:-1;
   const r=off[0];await updateDoc(rr(),{['p'+r]:uid});return r}
 
+let pre='';document.querySelectorAll('#chips .chip').forEach(b=>b.onclick=()=>{pre=pre===b.dataset.id?'':b.dataset.id;document.querySelectorAll('#chips .chip').forEach(x=>x.classList.toggle('sel',x.dataset.id===pre))});
 $('create').onclick=async()=>{
   const b=$('create'),n=nick();if(!n)return;lerr('');busy(b,1,'방 만드는 중…');
   try{await authp;if(!uid)return lerr('연결에 실패했어요. 새로고침 후 다시 시도해 주세요.');
     const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';code=Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');
-    const w=setDoc(rr(),{ep:'',v1:'',v2:'',p1:uid,p2:null,n1:n,n2:'',r1:false,r2:false,stage:0,solved:false,ans:[],c1:false,c2:false,ch1:'',ch2:'',ending:'',nextEp:'',mv1:false,mv2:false,hist:[],startedAt:null,finishedAt:null,created:serverTimestamp()});
+    const w=setDoc(rr(),{ep:'',v1:pre,v2:'',p1:uid,p2:null,n1:n,n2:'',r1:false,r2:false,stage:0,solved:false,ans:[],c1:false,c2:false,ch1:'',ch2:'',ending:'',nextEp:'',mv1:false,mv2:false,hist:[],startedAt:null,finishedAt:null,created:serverTimestamp()});
     role=1;enter();   // 서버 응답을 기다리지 않고 바로 입장 (로컬 반영)
     w.catch(e=>fatal('방을 만들지 못했어요. Firestore 규칙을 확인해 주세요. ('+(e.code||e.message)+')'))}
   finally{busy(b,0)}
@@ -404,28 +433,57 @@ async function resume(){
 $('rbtn').onclick=resume;
 $('rno').onclick=()=>{clearSess();$('resume').classList.add('hide')};
 authp.then(resume);
-$('leave').onclick=async()=>{
-  if(!confirm('방에서 나갈까요?\n같은 코드와 닉네임으로 언제든 다시 들어올 수 있어요.'))return;
-  try{localStorage.setItem('c017p',code)}catch(e){}
-  clearSess();await Promise.race([updateDoc(rr(),{['seen'+role]:null}).catch(()=>{}),new Promise(r=>setTimeout(r,800))]);location.reload()};
+arm($('leave'),'정말 나갈까요? 한 번 더 누르세요',goMain);
 
+
+// ---- 도입부 렌더러: 문장·대사·시각을 나눠서 읽기 좋게
+const STAMP=/^\d{4}년\s*\d{1,2}월(\s*\d{1,2}일)?(\s*(오전|오후|새벽))?(\s*\d{1,2}시(\s*\d{1,2}분)?)?\.?$/;
+function parsePro(text){
+  const Q=/‘[^’]*[.!?…]’|(?:[^‘]|‘(?![^’]*[.!?…]’))+/g;
+  const paras=String(text).split(/\n\s*\n/).map(pg=>{const it=[];
+    (pg.match(Q)||[]).forEach(tk=>{
+      if(/^‘[^’]*[.!?…]’$/.test(tk))it.push({t:'q',s:tk.slice(1,-1).trim()});
+      else(tk.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[]).map(x=>x.trim()).filter(Boolean).forEach(x=>it.push({t:STAMP.test(x)?'st':'ln',s:x}))});
+    return it});
+  let brief=[];const last=paras[paras.length-1]||[],bi=last.findIndex(x=>x.t==='ln'&&/^두 조사관/.test(x.s));
+  if(bi>=0)brief=last.splice(bi);
+  return{paras:paras.filter(x=>x.length),brief}}
+function hl(el,str){str.split(/(\d{1,2}:\d{2}|\d{1,2}시\s?\d{1,2}분|503호|〈[^〉]+〉)/).forEach((x,i)=>{if(!x)return;if(i%2){const m=document.createElement('mark');m.className='tm';m.textContent=x;el.appendChild(m)}else el.append(x)})}
+function renderPro(el,text){
+  const P=parsePro(text),anim=AU.s.ty&&!matchMedia('(prefers-reduced-motion:reduce)').matches;let n=0;
+  el.textContent='';el.classList.toggle('still',!anim);el.onclick=()=>el.classList.add('still');
+  const mk=(box,it)=>{const p=document.createElement('p');
+    if(it.t==='st'){p.className='ln st';p.textContent=it.s.replace(/\.$/,'')}
+    else if(it.t==='q'){p.className='ln q';p.append('“');(it.s.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[it.s]).forEach((x,i)=>{if(i)p.appendChild(document.createElement('br'));p.append(x.trim())});p.append('”')}
+    else{p.className='ln';(it.s.length>34?(it.s.match(/[^,]+,?/g)||[it.s]):[it.s]).forEach((x,i)=>{if(i)p.appendChild(document.createElement('br'));hl(p,x.trim())})}
+    p.style.animationDelay=Math.min(n++*.4,7)+'s';box.appendChild(p)};
+  const l=document.createElement('div');l.className='pro-l';l.textContent='PROLOGUE';el.appendChild(l);
+  P.paras.forEach(g=>{const sec=document.createElement('section');sec.className='pg';g.forEach(it=>mk(sec,it));el.appendChild(sec)});
+  if(P.brief.length){const sec=document.createElement('section');sec.className='brief';const b=document.createElement('div');b.className='bl';b.textContent='MISSION BRIEF';sec.appendChild(b);P.brief.forEach(it=>mk(sec,it));el.appendChild(sec)}}
+
+function arm(b,txt,fn){let t=0;const o=b.textContent;b.onclick=()=>{if(b.dataset.arm){clearTimeout(t);fn();return}b.dataset.arm=1;b.textContent=txt;t=setTimeout(()=>{delete b.dataset.arm;b.textContent=o},3500)}}
+async function goMain(){try{if(code)localStorage.setItem('c017p',code)}catch(e){}clearSess();
+  await Promise.race([(code&&role)?updateDoc(rr(),{['seen'+role]:null}).catch(()=>{}):0,new Promise(r=>setTimeout(r,700))]);location.href=location.pathname||'./'}
 // ---- 방 입장 후: 구독 / 하트비트 / 연결 상태
-let unsubs=[],tms=[];
+let uRoom=null,uMsg=null,tms=[];
 const beat=()=>{if(code&&role)upd({['seen'+role]:serverTimestamp()})};
 function snapErr(e){if(e&&(e.code==='permission-denied'||e.code==='not-found'))fatal('방에 접근할 수 없어요. ('+e.code+')')}
+function subRoom(){if(uRoom)try{uRoom()}catch(e){}uRoom=onSnapshot(rr(),s=>{if(s.exists()){room=s.data({serverTimestamps:'estimate'});render();bgm()}else if(room)fatal('방이 사라졌어요.')},snapErr)}
+function subMsgs(){if(uMsg)try{uMsg()}catch(e){}uMsg=onSnapshot(collection(fs,'rooms',code,'msgs'),s=>{msgs=s.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((a,b)=>ms(a.t)-ms(b.t));drawChat()},snapErr)}
+const resub=()=>{if(code&&role){subRoom();subMsgs()}};
 function enter(){
-  unsubs.forEach(u=>{try{u()}catch(e){}});tms.forEach(clearInterval);unsubs=[];tms=[];
+  tms.forEach(clearInterval);tms=[];
   try{localStorage.setItem('c017',code);localStorage.removeItem('c017p')}catch(e){}
   $('resume').classList.add('hide');
   if(C)theme();
-  unsubs.push(onSnapshot(rr(),s=>{if(s.exists()){room=s.data({serverTimestamps:'estimate'});render();bgm()}else if(room)fatal('방이 사라졌어요.')},snapErr));
-  unsubs.push(onSnapshot(collection(fs,'rooms',code,'msgs'),s=>{msgs=s.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((a,b)=>ms(a.t)-ms(b.t));drawChat()},()=>{}));
+  subRoom();subMsgs();
   beat();tms.push(setInterval(beat,10000),setInterval(tick,1000));
 }
+$('cr').onclick=()=>{const b=$('cr');b.disabled=true;b.textContent='…';subMsgs();setTimeout(()=>{b.disabled=false;b.textContent='🔄 새로고침'},900)};
 function net(){$('net').classList.toggle('show',!navigator.onLine)}
 const wake=()=>{enableNetwork(fs).catch(()=>{});beat()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
-addEventListener('online',()=>{wake();net()});addEventListener('offline',net);addEventListener('pageshow',e=>{if(e.persisted)wake()});net();
+let hidAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else{wake();if(Date.now()-hidAt>15000)resub()}});
+addEventListener('online',()=>{wake();resub();net()});addEventListener('offline',net);addEventListener('pageshow',e=>{if(e.persisted){wake();resub()}});net();
 
 function render(){
   if(room.ep&&(!C||C.id!==room.ep)){switchEp();return}
@@ -441,7 +499,7 @@ function render(){
   if(room.solved&&room.c1&&room.c2&&st>=1&&st<=4&&!g['n'+st]){g['n'+st]=1;upd({stage:st+1,solved:false,c1:false,c2:false,ans:[]})}
   if(role===1&&st===5&&room.ch1&&room.ch2&&!g.e){g.e=1;upd({ending:room.ch1===room.ch2?(room.ch1==='open'?'true':'bad'):'secret',stage:6,finishedAt:serverTimestamp()})}
   if(room.p2&&!room.ep&&room.v1&&room.v1===room.v2&&!g.pk&&EPS.some(e=>e.id===room.v1)){g.pk=1;upd({ep:room.v1,stage:0,r1:false,r2:false})}
-  if(role===1&&st===6&&room.mv1&&room.mv2&&!g.rs){g.rs=1;upd({ep:'',v1:'',v2:'',nextEp:'',mv1:false,mv2:false,stage:0,r1:false,r2:false,solved:false,ans:[],c1:false,c2:false,ch1:'',ch2:'',ending:'',startedAt:null,finishedAt:null,hist:[...(room.hist||[]),{ep:room.ep,ending:room.ending,t:ms(room.finishedAt)-ms(room.startedAt)}]})}
+  if((role===1||!on(1))&&st===6&&room.mv1&&room.mv2&&!g.rs){g.rs=1;upd({ep:'',v1:'',v2:'',nextEp:'',mv1:false,mv2:false,stage:0,r1:false,r2:false,solved:false,ans:[],c1:false,c2:false,ch1:'',ch2:'',ending:'',startedAt:null,finishedAt:null,hist:[...(room.hist||[]),{ep:room.ep,ending:room.ending,t:ms(room.finishedAt)-ms(room.startedAt)}]})}
   if(!room.p2){show('lobby');$('chatDock').classList.add('hide');lobby();return}
   if(!room.ep){show('pick');pickView();return}
   if(st===0){show('lobby');lobby();return}
@@ -449,7 +507,7 @@ function render(){
   show('game');gameView();
 }
 function lobby(){
-  $('lc').textContent=code;if(C&&!g.pro){g.pro=1;typeText($('pro'),C.prologue,16)}const p=$('pl');p.textContent='';
+  $('lc').textContent=code;if(C&&!g.pro){g.pro=1;renderPro($('pro'),C.prologue)}const p=$('pl');p.textContent='';
   [1,2].forEach(r=>{const j=r===1||room.p2,o=on(r),d=document.createElement('div');
     d.className='pl '+(!j?'wt':o?'on':'off')+(room['r'+r]?' rdy':'');
     const av=document.createElement('span');av.className='av';av.textContent=r===1?'A':'B';
@@ -467,6 +525,7 @@ function gameView(){
   $('lbl').textContent='조사관 '+(role===1?'A · 공식 기록':'B · 현장 증거')+' · '+nm(role);
   if(built!==st){built=st;typeText($('goal'),fin?C.final.goal:ch.goal);$('msg').textContent='';mats(fin?[]:ch[role===1?'A':'B']);if(!fin&&role===2&&ch.viz)viz(ch.viz);fin?buildFin():buildQ(ch)}
   $('qf').classList.toggle('hide',fin||room.solved);$('cf').classList.toggle('hide',fin||!room.solved);$('fin').classList.toggle('hide',!fin);
+  if(room.solved)$('msg').textContent='';
   if(!fin&&room.solved)conf();if(fin)finView();tick();
 }
 function mats(a){const m=$('mats');m.textContent='';a.forEach(x=>{const d=document.createElement('div');d.className='mat k-'+x.k;const b=document.createElement('b');b.textContent=x.t;d.appendChild(b);rich(d,x.b);d.onclick=()=>{sfx('paper');const q=$('modal');q.textContent='';const c=d.cloneNode(true);c.onclick=null;q.appendChild(c);q.classList.remove('hide')};m.appendChild(d)})}
@@ -538,14 +597,14 @@ if(window.visualViewport){const vv=visualViewport,f=()=>{const r=document.docume
 $('tb1').onclick=()=>setTab(1);$('tb2').onclick=()=>setTab(2);
 async function send(){
   const v=$('ci').value.trim();if(!v||sending||!code)return;sending=true;$('ci').value='';
-  try{await setDoc(doc(fs,'rooms',code,'msgs',uid.slice(0,6)+Date.now()+Math.random().toString(36).slice(2,5)),{t:serverTimestamp(),r:role,n:nm(role),m:v.slice(0,300)})}catch(e){}
-  sending=false;
+  try{await setDoc(doc(fs,'rooms',code,'msgs',uid.slice(0,6)+Date.now()+Math.random().toString(36).slice(2,5)),{t:serverTimestamp(),r:role,n:nm(role),m:v.slice(0,300)})}catch(e){$('ci').value=v}
+  sending=false;setTimeout(()=>{if(!msgs.some(m=>m.r===role&&m.m===v.slice(0,300)))subMsgs()},3000);
 }
 $('send').onclick=send;$('ci').onkeydown=e=>{if(e.key==='Enter')send()};
 
 function endView(){const E=C.endings[room.ending];nxView();$('en').textContent=E.n;if(g.end!==room.ending){g.end=room.ending;typeText($('et'),E.tx,28)}$('el').textContent='“'+E.q+'”';report(E)}
 $('replay').onclick=()=>{typeText($('et'),C.endings[room.ending].tx,28);const e=$('eb');e.classList.remove('fade');void e.offsetWidth;e.classList.add('fade')};
-$('home').onclick=()=>{try{localStorage.removeItem('c017')}catch(e){}location.reload()};
+arm($('home'),'정말 메인으로? 한 번 더 누르세요',goMain);
 function wrap(c,t,x,y,w,lh){let l='';for(const ch of t){if(ch==='\n'||c.measureText(l+ch).width>w){c.fillText(l,x,y);y+=lh;l=ch==='\n'?'':ch}else l+=ch}c.fillText(l,x,y);return y+lh}
 function report(E){
   const I=C.dark?'#d4e1f5':'#26221b',M=C.dark?'#7f93b3':'#6b665a',c=$('cv').getContext('2d'),sec=room.ending==='secret',d=new Date(ms(room.finishedAt)||Date.now());
@@ -725,7 +784,7 @@ const WV=Array.from({length:30},(_,i)=>[4,8,12].includes(i)?1:(i>=13&&i<18?.25+(
 function drawWave(cv,hd,bl){const c=cv.getContext('2d'),w=cv.width/WV.length;c.clearRect(0,0,cv.width,cv.height);
   WV.forEach((a,i)=>{c.fillStyle=i===hd?'#d4444f':'#6fb3ff';const h=Math.max(3,a*cv.height*.9);c.fillRect(i*w+2,(cv.height-h)/2,w-4,h)});cv.style.filter=bl?'blur('+bl+'px)':'none'}
 const btn=(t,fn,cls)=>{const b=document.createElement('button');b.textContent=t;b.className=cls||'';b.onclick=fn;return b};
-function devSubmit(ch,a,txt){if(String(a)===ch.sol)upd({solved:true,ans:[txt],c1:false,c2:false});else fail('값이 동기화되지 않았어요. 상대의 관측과 다시 대조해 보세요.')}
+function devSubmit(ch,a,txt){if(String(a)===ch.sol){$('msg').textContent='';$('msg').className='';upd({solved:true,ans:[txt],c1:false,c2:false})}else fail('값이 동기화되지 않았어요. 상대의 관측과 다시 대조해 보세요.')}
 function devA(ch,f){
   const d=document.createElement('div');f.appendChild(d);
   if(ch.dev==='wave'){const S={sp:1,lo:0,hi:0,t:0};
@@ -760,8 +819,8 @@ function switchEp(){if(sw)return;sw=1;loadEp(room.ep).then(()=>{g={};built=-1;pr
 function nxView(){
   const key=[room.mv1,room.mv2,role].join('|');if(g.nx===key)return;g.nx=key;
   const b=$('nxb');b.textContent='';const p=document.createElement('p');p.className='sub';p.style.whiteSpace='pre-line';b.appendChild(p);
-  p.textContent='같은 방에서 다른 사건을 이어서 할 수 있어요. 엔딩과 채팅을 충분히 본 뒤 각자 아래 버튼을 누르세요. 두 사람이 모두 누르면 사건 선택 화면으로 돌아가요. (채팅 기록은 유지돼요)\n'+nm(1)+(room.mv1?' ✔':' · 대기')+'  /  '+nm(2)+(room.mv2?' ✔':' · 대기');
-  const mv=btn(room['mv'+role]?'상대를 기다리는 중…':'사건 선택으로',()=>upd({['mv'+role]:true}));mv.disabled=!!room['mv'+role];b.appendChild(mv);
+  p.textContent='같은 방에서 다른 사건을 이어서 할 수 있어요. 엔딩과 채팅을 충분히 본 뒤 각자 아래 버튼을 누르세요. 두 사람이 모두 누르면 사건 선택 화면으로 돌아가요. 상대가 나가 있으면 바로 돌아가요. (채팅 기록은 유지돼요)\n'+nm(1)+(room.mv1?' ✔':' · 대기')+'  /  '+nm(2)+(room.mv2?' ✔':' · 대기');
+  const mv=btn(room['mv'+role]?'상대를 기다리는 중…':'🎭 다른 사건 고르기',()=>upd(on(3-role)?{['mv'+role]:true}:{mv1:true,mv2:true}));mv.disabled=!!room['mv'+role];b.appendChild(mv);
 }
 function pickView(){
   const b=$('pkb');
