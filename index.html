@@ -323,6 +323,7 @@ button.chip.sel{border-color:var(--ac);background:#b3262e22;color:#f0e9d8}
     <div class="pane on" id="p1">
       <p class="sub" id="lbl" style="margin-top:8px"></p>
       <p class="story" id="goal"></p>
+      <details class="card hide" id="nt" open><summary>🗒 수사 노트 · 앞 챕터에서 확정한 정답</summary><div id="ntb"></div></details>
       <div id="mats"></div>
       <div class="card"><div id="qf"></div><div id="cf" class="hide"></div><div id="fin" class="hide"></div><div id="msg"></div></div>
     </div>
@@ -509,7 +510,7 @@ function render(){
   const st=room.stage;
   if(prev.st!==undefined&&prev.st!==st){if(tab===2&&mob())setTab(1);sfx(st===6?'end':'stage');if(st>=1&&st<=5)ov(st===5?C.final.h:C.chapters[st-1].t)}
   if(room.solved&&!prev.sv&&st>=1&&st<=4){sfx('ok');const q=$('p1');q.classList.remove('okf');void q.offsetWidth;q.classList.add('okf')}
-  prev.st=st;prev.sv=room.solved;
+  prev.st=st;prev.sv=room.solved;noteRec();
   if(prev.p2!==undefined&&!prev.p2&&room.p2)sfx('join');
   if(prev.p2!==undefined&&((room.r1&&!prev.r1)||(room.r2&&!prev.r2)))sfx('ready');
   prev.p2=!!room.p2;prev.r1=!!room.r1;prev.r2=!!room.r2;fxState();
@@ -544,7 +545,7 @@ function gameView(){
   if(built!==st){built=st;typeText($('goal'),fin?C.final.goal:ch.goal);$('msg').textContent='';mats(fin?[]:ch[role===1?'A':'B']);if(!fin&&role===2&&ch.viz)viz(ch.viz);fin?buildFin():buildQ(ch)}
   $('qf').classList.toggle('hide',fin||room.solved);$('cf').classList.toggle('hide',fin||!room.solved);$('fin').classList.toggle('hide',!fin);
   if(room.solved)$('msg').textContent='';
-  if(!fin&&room.solved)conf();if(fin)finView();tick();
+  if(!fin&&room.solved)conf();if(fin)finView();notesView();tick();
 }
 function mats(a){const m=$('mats');m.textContent='';a.forEach(x=>{const d=document.createElement('div');d.className='mat k-'+x.k;const b=document.createElement('b');b.textContent=x.t;d.appendChild(b);rich(d,x.b);d.onclick=()=>{sfx('paper');const q=$('modal');q.textContent='';const c=d.cloneNode(true);c.onclick=null;q.appendChild(c);q.classList.remove('hide')};m.appendChild(d)});erode()}
 $('modal').onclick=()=>$('modal').classList.add('hide');
@@ -836,11 +837,11 @@ function phReact(list){if(!C||C.id!=='025'||!room||room.stage<2||room.stage>5||!
   for(let k=0;k<RR.length;k++){if(PHU.has('r'+k))continue;if(RR[k][0].test(m.m)){PHU.add('r'+k);phSay(RR[k][1][h%RR[k][1].length],2500+h%2500);return}}
   if(room.stage>=3&&h%100<22&&Date.now()-(g.pl||0)>=20000)phAmb(h,2500+h%2500)}
 // 기억 침식: 자료 글자가 ■로 지워진다 (오답이면 더 많이)
-const ELG=/[가-힣0-9A-Za-z]/;
-function erTot(c){let n=0;const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){if(x.parentNode.tagName==='B')continue;n+=x.data.replace(/[^가-힣0-9A-Za-z]/g,'').length}return n}
+const ELG=/[가-힣]/;
+function erTot(c){let n=0;const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){if(x.parentNode.tagName==='B')continue;n+=x.data.replace(/[^가-힣]/g,'').length}return n}
 function erHit(c,n,cap){const ns=[],w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){if(x.parentNode.tagName!=='B'&&ELG.test(x.data))ns.push(x)}
   if(!ns.length)return;if(!c.dataset.tot)c.dataset.tot=erTot(c);const gone=+c.dataset.er||0;if(gone>=c.dataset.tot*cap)return;
-  const t=ns[Math.floor(Math.random()*ns.length)],m=[...t.data.matchAll(/[가-힣0-9A-Za-z]/g)],s=m[Math.floor(Math.random()*m.length)].index,a=t.data.split('');let k=0;
+  const t=ns[Math.floor(Math.random()*ns.length)],m=[...t.data.matchAll(/[가-힣]/g)],s=m[Math.floor(Math.random()*m.length)].index,a=t.data.split('');let k=0;
   for(let i=s;i<a.length&&k<n;i++)if(ELG.test(a[i])){a[i]='■';k++}t.data=a.join('');c.dataset.er=gone+k}
 const ERCAP=[0,.1,.14,.22,.3];let ER=0;
 function erode(){clearInterval(ER);const st=room&&room.stage;if(!C||C.id!=='025'||!AU.s.fx||st<2||st>4)return;
@@ -848,7 +849,19 @@ function erode(){clearInterval(ER);const st=room&&room.stage;if(!C||C.id!=='025'
   ER=setInterval(()=>{if(!C||C.id!=='025'||!room||room.stage<2||room.stage>4){clearInterval(ER);return}if(document.hidden||!AU.s.fx)return;
     const cs=[...document.querySelectorAll('#mats .mat')];if(cs.length)erHit(cs[Math.floor(Math.random()*cs.length)],1+Math.floor(Math.random()*2),ERCAP[room.stage])},7000)}
 function erPenalty(){const st=room&&room.stage;if(!AU.s.fx||st<1||st>4)return;const cs=[...document.querySelectorAll('#mats .mat')];for(let i=0;i<3&&cs.length;i++)erHit(cs[Math.floor(Math.random()*cs.length)],2,ERCAP[st]+.12)}
-function chatTx(m){if(!C||C.id!=='025'||!room||room.stage<3||!AU.s.fx)return m.m;if(Date.now()-(ms(m.t)||Date.now())<9e4)return m.m;let k=0;return m.m.replace(/[0-9]|[가-힣]/g,c=>{k++;return /[0-9]/.test(c)||k%5===0?'■':c})}
+function noteKey(){return 'c025n'+code+':'+ms(room.startedAt)}
+function noteLoad(){let o={};try{o=JSON.parse(localStorage.getItem(noteKey())||'{}')}catch(e){}try{if(room.notes)Object.assign(o,JSON.parse(room.notes))}catch(e){}return o}
+function noteRec(){if(!C||C.id!=='025'||!room||!room.solved||room.stage<1||room.stage>4||!room.ans||!room.ans.length)return;
+  const o=noteLoad(),s=String(room.stage);if(JSON.stringify(o[s])===JSON.stringify(room.ans))return;o[s]=room.ans;
+  try{localStorage.setItem(noteKey(),JSON.stringify(o))}catch(e){}
+  if(role===1)upd({notes:JSON.stringify(o)})}
+function notesView(){const b=$('nt');if(!C||C.id!=='025'||!room||room.stage<2||room.stage>4){b.classList.add('hide');return}
+  const o=noteLoad(),box=$('ntb');box.textContent='';let any=0;
+  for(let s=1;s<room.stage;s++){const ch=C.chapters[s-1],a=o[s];if(!a)continue;any=1;
+    const d=document.createElement('div');d.className='sub';d.style.whiteSpace='pre-line';
+    d.textContent=ch.t.split(' · ')[1]+'\n'+ch.qs.map((q,i)=>'· '+q.q.replace(/\s*\(.*?\)\s*/g,'').replace(/[?？]$/,'')+' → '+(a[i]===undefined?'?':a[i])).join('\n');box.appendChild(d)}
+  b.classList.toggle('hide',!any)}
+function chatTx(m){if(!C||C.id!=='025'||!room||room.stage<3||!AU.s.fx)return m.m;if(Date.now()-(ms(m.t)||Date.now())<9e4)return m.m;let k=0;return m.m.replace(/[가-힣]/g,c=>{k++;return k%5===0?'■':c})}
 let nx={a:0,b:0,t:0};
 function fxTick(){
   if(!AU.s.fx||!room||!C||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
