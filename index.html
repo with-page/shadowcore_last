@@ -321,8 +321,9 @@ button.chip.sel{border-color:var(--ac);background:#b3262e22;color:#f0e9d8}
 
 <section id="s-end" class="hide">
   <div class="card fade" id="eb"><h2 id="en"></h2><p class="story" id="et"></p><p class="sub" id="el"></p></div>
+  <div class="card hide" id="tr"><h2 id="trh"></h2><p class="story" id="trt"></p></div>
   <canvas id="cv" width="900" height="1200"></canvas>
-  <div class="row"><button id="save">리포트 이미지 저장</button><button id="replay" class="alt">엔딩 다시 보기</button><button id="home" class="alt">🏠 메인으로</button></div>
+  <div class="row"><button id="save">리포트 이미지 저장</button><button id="home" class="alt">나가기</button></div>
   <div class="card" id="nx"><h2>다른 사건 하기 (같은 방)</h2><div id="nxb"></div></div>
 </section>
 <section id="s-pick" class="hide"><div class="card"><h2>함께 사건을 골라요</h2><p class="sub">아래 채팅으로 의논한 뒤, <b>두 사람이 같은 사건</b>을 고르면 바로 입장해요.</p><div id="pkb"></div><p class="sub" id="pks" style="white-space:pre-line"></p></div></section>
@@ -607,9 +608,9 @@ async function send(){
 }
 $('send').onclick=send;$('ci').onkeydown=e=>{if(e.key==='Enter')send()};
 
-function endView(){const E=C.endings[room.ending];nxView();$('en').textContent=E.n;if(g.end!==room.ending){g.end=room.ending;typeText($('et'),E.tx,28)}$('el').textContent='“'+E.q+'”';report(E)}
-$('replay').onclick=()=>{typeText($('et'),C.endings[room.ending].tx,28);const e=$('eb');e.classList.remove('fade');void e.offsetWidth;e.classList.add('fade')};
-arm($('home'),'정말 메인으로? 한 번 더 누르세요',goMain);
+function endView(){const E=C.endings[room.ending];nxView();$('en').textContent=E.n;if(g.end!==room.ending){g.end=room.ending;typeText($('et'),E.tx,28)}$('el').textContent='“'+E.q+'”';truthView();report(E)}
+function truthView(){const T=C.truth,b=$('tr');if(!T){b.classList.add('hide');return}$('trh').textContent=T.h||'사건의 전말';const X=(T.ends||{})[room.ending];$('trt').textContent=T.tx+(X?'\n\n'+(X.h?X.h+'\n':'')+X.tx:'');if(b.dataset.e!==room.ending){b.dataset.e=room.ending;b.classList.remove('fade');b.style.animation='none';void b.offsetWidth;b.style.animation='fd 1.6s ease-out 4s both'}b.classList.remove('hide')}
+arm($('home'),'정말 나갈까요? 한 번 더 누르세요',goMain);
 function wrap(c,t,x,y,w,lh){let l='';for(const ch of t){if(ch==='\n'||c.measureText(l+ch).width>w){c.fillText(l,x,y);y+=lh;l=ch==='\n'?'':ch}else l+=ch}c.fillText(l,x,y);return y+lh}
 function report(E){
   const I=C.dark?'#d4e1f5':'#26221b',M=C.dark?'#7f93b3':'#6b665a',c=$('cv').getContext('2d'),sec=room.ending==='secret',d=new Date(ms(room.finishedAt)||Date.now());
@@ -753,8 +754,8 @@ function fxState(){chatUI();const b=document.body,st=room?room.stage:0;b.dataset
 function flash(){const f=$('fxl');f.className='';void f.offsetWidth;f.className=is19()?'f19':'f17'}
 function blackout(){const f=$('fxl');f.className='';void f.offsetWidth;f.className='bo';sfx('blackout')}
 function tear(){if(document.body.classList.contains('chatopen'))return;const g=$('s-game');g.classList.remove('tear');void g.offsetWidth;g.classList.add('tear');sfx('tear')}
-const AMB={'017':{1:['503호는 현재 공실입니다.','부재중입니다.'],2:['01:17','불이 꺼지면 숨을 것','조용히 있어야 한다'],3:['아빠가 아니었다','왜 못 본 척했어요','저 여기 있어요'],4:['문을 열어 주세요','문밖에 있는 거 알아요','이번에는 열어 주실 거죠?'],5:['이제 알았어요?','그럼 이번에는…']},
-  '019':{1:['03:03','SYNC…'],2:['SHADOW_OFFSET = ?','부재중','POS_X ERR'],3:['E-312','AUTH_19','이름이 지워졌습니다'],4:['동기화 중…','제3의 좌표','NO SIGNAL'],5:['제3의 좌표','그림자만 서 있다']}};
+const AMB={'017':{1:['503호는 현재 공실입니다.','부재중입니다.'],2:['불이 꺼지면 숨을 것','조용히 있어야 한다','저기요. 누구 없어요?'],3:['아저씨...?','아빠....? 저 말 잘 들을게요...','왜 못 본 척했어요','저 여기 있어요'],4:['문을 열어 주세요','문밖에 있는 거 알아요','이번에는 열어 주실 거죠?'],5:['이제 알았어요?','그럼 이번에는…']},
+  '019':{1:['SYNC…','신호 불안정','WAITING…'],2:['연결이 불안정합니다','응답 없음','RECONNECTING…'],3:['ERROR','치명적 오류가 발생했습니다','접속이 끊어졌습니다'],4:['동기화 중…','NO SIGNAL','CONNECTION LOST'],5:['제3의 좌표','그림자만 서 있다']}};
 function whisper(){const p=(AMB[C.id]||{})[room.stage];if(!p)return;const e=$('amb');e.textContent=p[Math.floor(Math.random()*p.length)];
   e.style.left=rn(6,66)+'%';e.style.top=rn(14,80)+'%';e.style.fontSize=rn(15,26)+'px';e.className='';void e.offsetWidth;e.className='w'+C.id.slice(1);sfx('whisper')}
 let nx={a:0,b:0,t:0};
