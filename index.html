@@ -390,7 +390,7 @@ $('create').onclick=async()=>{
   try{await authp;if(!uid)return lerr('연결에 실패했어요. 새로고침 후 다시 시도해 주세요.');
     const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';code=Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');
     const w=setDoc(rr(),{ep:'',v1:pre,v2:'',p1:uid,p2:null,n1:n,n2:'',r1:false,r2:false,stage:0,solved:false,ans:[],c1:false,c2:false,ch1:'',ch2:'',ending:'',nextEp:'',mv1:false,mv2:false,hist:[],startedAt:null,finishedAt:null,created:serverTimestamp()});
-    role=1;enter();   // 서버 응답을 기다리지 않고 바로 입장 (로컬 반영)
+    role=1;enter(true);w.then(subMsgs).catch(()=>{});   // 방 문서가 서버에 저장된 뒤에 채팅을 구독 (채팅 규칙이 방 문서를 확인함)
     w.catch(e=>fatal('방을 만들지 못했어요. Firestore 규칙을 확인해 주세요. ('+(e.code||e.message)+')'))}
   finally{busy(b,0)}
 };
@@ -467,16 +467,21 @@ async function goMain(){try{if(code)localStorage.setItem('c017p',code)}catch(e){
 // ---- 방 입장 후: 구독 / 하트비트 / 연결 상태
 let uRoom=null,uMsg=null,tms=[];
 const beat=()=>{if(code&&role)upd({['seen'+role]:serverTimestamp()})};
-function snapErr(e){if(e&&(e.code==='permission-denied'||e.code==='not-found'))fatal('방에 접근할 수 없어요. ('+e.code+')')}
-function subRoom(){if(uRoom)try{uRoom()}catch(e){}uRoom=onSnapshot(rr(),s=>{if(s.exists()){room=s.data({serverTimestamps:'estimate'});render();bgm()}else if(room)fatal('방이 사라졌어요.')},snapErr)}
-function subMsgs(){if(uMsg)try{uMsg()}catch(e){}uMsg=onSnapshot(collection(fs,'rooms',code,'msgs'),s=>{msgs=s.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((a,b)=>ms(a.t)-ms(b.t));drawChat()},snapErr)}
+const rt={r:0,m:0};
+// 권한 오류는 방 생성 직후처럼 서버 반영이 늦을 때도 날 수 있어서, 바로 나가지 않고 몇 번 다시 시도한다
+function snapErr(k){return e=>{if(!e||(e.code!=='permission-denied'&&e.code!=='not-found'))return;
+  if(rt[k]++<4){setTimeout(()=>k==='r'?subRoom():subMsgs(),1200*rt[k]);return}
+  if(k==='r')fatal('방에 접근할 수 없어요. ('+e.code+') 같은 코드와 닉네임으로 다시 참가해 보세요.');
+  else{const l=$('log');l.textContent='';const q=document.createElement('p');q.className='sub';q.textContent='채팅을 불러오지 못했어요. 🔄 새로고침을 눌러 주세요. ('+e.code+')';l.appendChild(q)}}}
+function subRoom(){if(uRoom)try{uRoom()}catch(e){}uRoom=onSnapshot(rr(),s=>{if(s.exists()){rt.r=0;room=s.data({serverTimestamps:'estimate'});render();bgm()}else if(room)fatal('방이 사라졌어요.')},snapErr('r'))}
+function subMsgs(){if(uMsg)try{uMsg()}catch(e){}uMsg=onSnapshot(collection(fs,'rooms',code,'msgs'),s=>{msgs=s.docs.map(d=>d.data({serverTimestamps:'estimate'})).sort((a,b)=>ms(a.t)-ms(b.t));rt.m=0;drawChat()},snapErr('m'))}
 const resub=()=>{if(code&&role){subRoom();subMsgs()}};
-function enter(){
+function enter(late){
   tms.forEach(clearInterval);tms=[];
   try{localStorage.setItem('c017',code);localStorage.removeItem('c017p')}catch(e){}
   $('resume').classList.add('hide');
   if(C)theme();
-  subRoom();subMsgs();
+  subRoom();if(!late)subMsgs();
   beat();tms.push(setInterval(beat,10000),setInterval(tick,1000));
 }
 $('cr').onclick=()=>{const b=$('cr');b.disabled=true;b.textContent='…';subMsgs();setTimeout(()=>{b.disabled=false;b.textContent='🔄 새로고침'},900)};
