@@ -714,7 +714,7 @@ function scene(key){
   const osc=(f,ty,v,fl)=>{const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.value=f;g.gain.value=v;o.connect(g);let out=g;if(fl){const b=c.createBiquadFilter();b.frequency.value=fl;g.connect(b);out=b}out.connect(S.g);o.start();S.os.push(o);return{o,g}};
   const lfo=(p,rate,depth)=>{const l=c.createOscillator(),g=c.createGain();l.frequency.value=rate;g.gain.value=depth;l.connect(g);g.connect(p);l.start();S.os.push(l)};
   const wind=(v,fq)=>{const sr=c.createBufferSource();sr.buffer=AU.nb;sr.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=fq;const g=c.createGain();g.gain.value=v;sr.connect(f);f.connect(g);g.connect(S.g);sr.start();S.os.push(sr);lfo(f.frequency,.07,fq*.5)};
-  const seq=(spb,fn)=>{let n=0,t=c.currentTime+.15;S.tm.push(setInterval(()=>{while(t<c.currentTime+.6){fn(n,t);t+=spb;n++}},150))};
+  const seq=(spb,fn)=>{if(!(spb>=.05))spb=.05;let n=0,t=c.currentTime+.15;S.tm.push(setInterval(()=>{while(t<c.currentTime+.6){fn(n,t);t+=spb;n++}},150))};
   const hb=(t,v)=>{tt(t,75,.18,{v,to:40});tt(t+.3,70,.2,{v:v*.8,to:38})};
   const mbox=(t,f,v,pan,det)=>{const o={pan,det};tt(t,f,1.8,Object.assign({ty:'triangle',v,att:.002},o));tt(t,f*2,.9,Object.assign({v:v*.35},o));tt(t,f*4.01,.35,Object.assign({v:v*.12},o))};
   const PA=[7,3,0,2,-1,null,3,0,3,2,-2,null],PB=[0,3,7,10,7,3,5,2,-1,0,null,null],MJ={3:4,10:11,'-2':-1};
@@ -748,11 +748,23 @@ function scene(key){
       if(st>=3&&Math.random()<.1)tt(t,rn(800,3200),.05,{ty:'square',v:.035})});
   };
   // CASE 025 : 갈수록 음이 잘려 나가는 오르골 + 시계 + 가위
+  // 고요한 밤 (F. X. Gruber, 1818 · 퍼블릭 도메인) — 기괴한 오르골 연주 엔진
+  const SN=[[7,1.5],[9,.5],[7,1],[4,3],[7,1.5],[9,.5],[7,1],[4,3],[14,2],[14,1],[11,3],[12,2],[12,1],[7,3],[9,2],[9,1],[12,1.5],[11,.5],[9,1],[7,1.5],[9,.5],[7,1],[4,3],[9,2],[9,1],[12,1.5],[11,.5],[9,1],[7,1.5],[9,.5],[7,1],[4,3],[14,2],[14,1],[17,1.5],[14,.5],[11,1],[12,3],[16,3],[12,1.5],[7,.5],[4,1],[7,1.5],[5,.5],[2,1],[0,3],[null,3]];
+  const sn=o=>{o=Object.assign({e:.4,det:0,cut:0,wrong:0,sag:0,ghost:0,stut:0,jit:0,pan:0,skip:0,v:.13,gap:0,off:0},o);
+    let i=0,t=c.currentTime+.15+o.off;
+    S.tm.push(setInterval(()=>{while(t<c.currentTime+.6){const x=SN[i%SN.length][0],d=SN[i%SN.length][1],pos=(i%SN.length)/SN.length;
+      if(x!=null){
+        if(Math.random()<o.cut)nn(t,.03,{type:'highpass',f:6000,v:.12});
+        else if(Math.random()>=o.skip){
+          const sh=Math.random()<o.wrong?[1,-1,6,-6][Math.floor(Math.random()*4)]:0,cents=rn(-o.det,o.det)-o.sag*pos,pn=o.pan||rn(-.5,.5);
+          mbox(t,hz(x+3+sh),o.v,pn,cents);
+          if(Math.random()<o.stut)for(let k=1;k<=3;k++)mbox(t+k*.1,hz(x+3+sh),o.v*(1-k*.2),pn,cents);
+          if(Math.random()<o.ghost)mbox(t+rn(.3,1.2)*o.e*3,hz(x+3+(Math.random()<.5?12:-12)+sh),o.v*.45,-pn,cents-30)}}
+      t+=d*o.e*(1+rn(-o.jit,o.jit))+(Math.random()<o.gap?o.e*rn(1,4):0);i++}},150))};
+  const SNO=[{e:.42,det:6,jit:.02},{e:.4,det:10,jit:.04,sag:10},{e:.42,det:16,jit:.07,sag:25,cut:.08,wrong:.03,gap:.03},{e:.46,det:26,jit:.1,sag:45,cut:.15,wrong:.08,ghost:.18,gap:.06,stut:.03},{e:.52,det:38,jit:.16,sag:70,cut:.25,wrong:.15,ghost:.3,gap:.1,stut:.08},{e:.7,det:55,jit:.25,sag:120,cut:.35,wrong:.22,ghost:.4,gap:.18,stut:.15}];
   const xmas=st=>{
     osc(49,'sine',.3);osc(73.4,'sine',.09);wind(.04+.015*st,600);
-    const X=[0,7,5,3,5,7,7,null,5,5,5,null,3,3,3,null,2,3,5,7,3,null,null,null],cut=[0,.05,.15,.28,.4,.55][st],det=[0,6,12,22,34,50][st],spb=[0,.5,.46,.42,.38,.56][st];
-    seq(spb,(n,t)=>{const x=X[n%X.length];if(x==null)return;if(Math.random()<cut){nn(t,.03,{type:'highpass',f:6000,v:.12});return}
-      mbox(t,hz(x+(Math.random()<cut*.5?(Math.random()<.5?1:-1):0)),.13,rn(-.5,.5)*10/10,rn(-det,det)+(st>=4?-40:0))});
+    sn(SNO[st]);
     if(st>=2)seq(st>=4?.5:1,(n,t)=>tt(t,2400,.015,{ty:'square',v:.06}));
     if(st>=3){const a=osc(185,'sine',.04);lfo(a.g.gain,.2,.03);osc(196,'sine',.03);seq(6.5,(n,t)=>{if(Math.random()<.7){nn(t,.04,{type:'highpass',f:6500,v:.22});nn(t+.1,.05,{type:'highpass',f:7500,v:.22})}})}
     if(st>=4)seq(1.4,(n,t)=>hb(t,.5));
@@ -763,9 +775,9 @@ function scene(key){
     '017true':()=>{osc(55,'sine',.18);[220,277.2,329.6].forEach((f,i)=>{const a=osc(f,'sine',.06);lfo(a.g.gain,.1+i*.03,.02)});mel({spb:.7,p:.8,det:5,major:1})},
     '017bad':()=>{osc(55,'sine',.4);wind(.1,400);mel({spb:1.1,p:.5,det:30,wrong:.1,flat:-60});seq(7,(n,t)=>{nn(t,.35,{type:'highpass',f:2400,v:.1});tt(t+.35,1000,.9,{ty:'square',v:.03})});seq(3,(n,t)=>hb(t,.4))},
     '017secret':()=>{osc(55,'sine',.3);osc(58.3,'sine',.12);mel({spb:.6,p:.7,det:10,pan:-.7});mel({spb:.62,p:.7,det:10,pan:.7,sh:1})},
-    '025true':()=>{osc(49,'sine',.14);[261.6,329.6,392,523.3].forEach((f,i)=>{const a=osc(f,'sine',.04);lfo(a.g.gain,.1+i*.02,.015)});mel({spb:.8,p:.8,det:4,major:1})},
-    '025bad':()=>{osc(1800,'sine',.02);wind(.12,300);seq(4,(n,t)=>{nn(t,.04,{type:'highpass',f:6500,v:.25});nn(t+.1,.05,{type:'highpass',f:7500,v:.25})});seq(2,(n,t)=>hb(t,.45))},
-    '025secret':()=>{osc(49,'sine',.2);mel({spb:.7,p:.6,det:10,pan:-.7});seq(5,(n,t)=>nn(t,.04,{type:'highpass',f:6500,v:.2}))},
+    '025true':()=>{osc(49,'sine',.14);[261.6,329.6,392,523.3].forEach((f,i)=>{const a=osc(f,'sine',.03);lfo(a.g.gain,.1+i*.02,.012)});sn({e:.5,det:3,jit:.01,v:.12})},
+    '025bad':()=>{osc(1800,'sine',.02);wind(.12,300);sn({e:.9,det:70,sag:200,cut:.4,wrong:.3,gap:.3,stut:.2,jit:.3,v:.12});seq(4,(n,t)=>{nn(t,.04,{type:'highpass',f:6500,v:.25});nn(t+.1,.05,{type:'highpass',f:7500,v:.25})});seq(2,(n,t)=>hb(t,.45))},
+    '025secret':()=>{osc(49,'sine',.2);sn({e:.5,det:8,pan:-.7,jit:.03});sn({e:.5,det:8,pan:.7,wrong:.35,off:.9,jit:.03,sag:30});seq(5,(n,t)=>nn(t,.04,{type:'highpass',f:6500,v:.2}))},
     '019true':()=>{[220,277.2,329.6].forEach((f,i)=>{const a=osc(f,'sine',.06);lfo(a.g.gain,.1+i*.03,.02)});const P=[69,73,76,78,81];seq(.4,(n,t)=>tt(t,mf(P[(n*3)%5]+(n%10<5?0:12)),1,{ty:'triangle',v:.1,pan:Math.sin(n)*.6}))},
     '019bad':()=>{osc(55,'square',.08,160);seq(2,(n,t)=>tt(t,1000,.12,{ty:'square',v:.035}));seq(.5,(n,t)=>{if(Math.random()<.2)tt(t,rn(400,2400),.04,{ty:'square',v:.03})})},
     '019secret':()=>{osc(110,'sawtooth',.03,400);osc(116.5,'sawtooth',.02,400);seq(.38,(n,t)=>tt(t,mf([57,60,64,67][n%4]),.5,{ty:'triangle',v:.1,pan:-.7}));seq(.41,(n,t)=>tt(t,mf([69,73,76][n%3]),.5,{ty:'triangle',v:.09,pan:.7}))}
@@ -817,10 +829,12 @@ const RR=[[/엄마/,['엄마… 라고 불렀었지.','그 이름, 아직 기억
  [/\d/,['숫자는 잊기 쉬워.','방금 그 숫자, 다시 말해 볼래?']]];
 function phSay(text,delay){g.pl=Date.now();const p={t:Date.now(),m:'입력 중…',ty:1};PH.push(p);drawChat();sfx('whisper');
   setTimeout(()=>{if(!C||C.id!=='025')return;p.m=text;p.ty=0;p.t=Date.now();drawChat();sfx('snip');if(!chatOpen())notify({n:'붉은 모자',m:text})},delay)}
+const PHU=new Set();
+function phAmb(h,delay){const av=AMBL.filter(l=>!PHU.has('a'+l));if(!av.length)return false;const l=av[h%av.length];PHU.add('a'+l);phSay(l,delay);return true}
 function phReact(list){if(!C||C.id!=='025'||!room||room.stage<2||room.stage>5||!AU.s.fx||Date.now()-(g.pl||0)<14000)return;
-  const m=list[list.length-1];if(!m||!m.m)return;const h=hsh(m.m+':'+code);let L=null;
-  for(const [re,ls] of RR)if(re.test(m.m)){L=ls;break}
-  if(!L&&room.stage>=3&&h%100<22&&Date.now()-(g.pl||0)>=20000)L=AMBL;if(!L)return;phSay(L[h%L.length],2500+h%2500)}
+  const m=list[list.length-1];if(!m||!m.m)return;const h=hsh(m.m+':'+code);
+  for(let k=0;k<RR.length;k++){if(PHU.has('r'+k))continue;if(RR[k][0].test(m.m)){PHU.add('r'+k);phSay(RR[k][1][h%RR[k][1].length],2500+h%2500);return}}
+  if(room.stage>=3&&h%100<22&&Date.now()-(g.pl||0)>=20000)phAmb(h,2500+h%2500)}
 // 기억 침식: 자료 글자가 ■로 지워진다 (오답이면 더 많이)
 const ELG=/[가-힣0-9A-Za-z]/;
 function erTot(c){let n=0;const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);let x;while(x=w.nextNode()){if(x.parentNode.tagName==='B')continue;n+=x.data.replace(/[^가-힣0-9A-Za-z]/g,'').length}return n}
@@ -844,7 +858,7 @@ function fxTick(){
   if(n>nx.a){nx.a=n+rn(9e3,18e3)/hard;whisper()}
   if(n>nx.b){nx.b=n+rn(14e3,28e3)/hard;if(C.id==='017'&&st>=2)blackout()}
   if(n>nx.t){nx.t=n+rn(9e3,18e3)/hard;if(C.id==='019'&&st>=2)tear();if(C.id==='025'&&st>=2){if(st>=3&&Math.random()<.6)redflash();else snipFx()}if(C.id==='025'&&st>=3&&Date.now()-(nx.c||0)>15000){nx.c=Date.now();drawChat()}
-  if(C.id==='025'&&st>=2&&AU.s.fx&&room.startedAt){const S=ms(room.startedAt),b=Math.floor((n-S)/45e3);if(S&&b>=0&&g.pf!==b){const x=hsh(code+':'+b);if(n>=S+b*45e3+x%30e3){g.pf=b;if(x%100<[0,0,28,42,55,60][st]&&n-(g.pl||0)>15e3)phSay(AMBL[x%AMBL.length],0)}}}}
+  if(C.id==='025'&&st>=2&&AU.s.fx&&room.startedAt){const S=ms(room.startedAt),b=Math.floor((n-S)/45e3);if(S&&b>=0&&g.pf!==b){const x=hsh(code+':'+b);if(n>=S+b*45e3+x%30e3){g.pf=b;if(x%100<[0,0,28,42,55,60][st]&&n-(g.pl||0)>15e3)phAmb(x,0)}}}}
 }
 setInterval(fxTick,1000);
 document.addEventListener('pointerdown',()=>{actx();bgm()});
@@ -856,7 +870,7 @@ $('vb').oninput=e=>{AU.s.bv=e.target.value/100;persist();vols()};
 $('vs').oninput=e=>{AU.s.sv=e.target.value/100;persist();vols()};$('vs').onchange=()=>sfx('ok');
 $('gear').onclick=()=>$('set').classList.toggle('hide');
 
-function theme(){PH.length=0;document.body.className=(C.id==='019'?'t019':C.id==='025'?'t025':'')+(AU.s.fx?'':' nofx');document.title='CASE '+C.id+' — '+C.sub;bgm()}
+function theme(){PH.length=0;PHU.clear();document.body.className=(C.id==='019'?'t019':C.id==='025'?'t025':'')+(AU.s.fx?'':' nofx');document.title='CASE '+C.id+' — '+C.sub;bgm()}
 function typeText(el,t,sp){clearInterval(el._i);if(!AU.s.ty||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=t;return}
   let i=0;el.textContent='';el._i=setInterval(()=>{i+=2;if(i%8===0)sfx('type');el.textContent=t.slice(0,i);if(i>=t.length)clearInterval(el._i)},sp||18)}
 function rich(el,t){t.split('**').forEach((s,i)=>{if(i%2){const m=document.createElement('mark');m.textContent=s;el.appendChild(m)}else el.append(s)})}
